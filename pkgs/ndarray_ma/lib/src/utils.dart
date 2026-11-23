@@ -165,7 +165,7 @@ MaskedArray<R> _writeOrCreateMaskedArray<R extends DTypeTag>(
     resultMask.copy(out: out.mask);
     return out as MaskedArray<R>;
   }
-  return dispatchCreateMaskedArray(
+  return _dispatchCreateMaskedArray(
         resultData.detachToParentScope(),
         resultMask.detachToParentScope(),
         fillValue: fillValue,
@@ -175,7 +175,7 @@ MaskedArray<R> _writeOrCreateMaskedArray<R extends DTypeTag>(
 
 /// Dispatches [MaskedArray] creation to preserve the concrete runtime type
 /// parameter.
-MaskedArray<DTypeTag> dispatchCreateMaskedArray(
+MaskedArray<DTypeTag> _dispatchCreateMaskedArray(
   NDArray<DTypeTag> data,
   NDArray<Boolean> mask, {
   Object? fillValue,

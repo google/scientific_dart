@@ -1,0 +1,4 @@
+# Exclude local build artifacts and caches
+.dart_tool/
+build/
+pubspec.lock

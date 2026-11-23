@@ -30,22 +30,7 @@ import 'package:scientific_dart_analysis_plugin/scientific_dart_analysis_plugin.
 import 'package:scientific_dart_analysis_plugin/src/dtype_utils.dart';
 import 'package:test/test.dart';
 
-Directory _findWorkspaceRoot() {
-  var dir = Directory.current;
-  while (true) {
-    if (File('${dir.path}/pubspec.yaml').existsSync() &&
-        Directory('${dir.path}/pkgs/ndarray').existsSync()) {
-      return dir;
-    }
-    final parent = dir.parent;
-    if (parent.path == dir.path) {
-      throw StateError(
-        'Could not locate scientific_dart_workspace root directory.',
-      );
-    }
-    dir = parent;
-  }
-}
+import 'test_utils.dart';
 
 final class _FakePluginRegistry implements PluginRegistry {
   final List<AbstractAnalysisRule> warningRules = [];
@@ -84,9 +69,11 @@ void main() {
   late AnalysisContextCollection collection;
 
   setUpAll(() {
-    workspaceRoot = _findWorkspaceRoot();
-    scratchDir = Directory(
-      '${workspaceRoot.path}/pkgs/scientific_dart_analysis_plugin/test/_fixtures',
+    workspaceRoot = findWorkspaceRoot();
+    scratchDir = Directory.fromUri(
+      workspaceRoot.uri.resolve(
+        'pkgs/scientific_dart_analysis_plugin/test/_fixtures',
+      ),
     )..createSync(recursive: true);
     collection = AnalysisContextCollection(includedPaths: [scratchDir.path]);
   });
@@ -102,7 +89,7 @@ void main() {
     String source, {
     bool allowCouldNotInfer = false,
   }) async {
-    final file = File('${scratchDir.path}/case_${counter++}.dart');
+    final file = File.fromUri(scratchDir.uri.resolve('case_${counter++}.dart'));
     file.writeAsStringSync(source);
     final context = collection.contextFor(file.path);
     context.changeFile(file.path);
@@ -806,7 +793,9 @@ void checkCopyMutationsMore(NDArray<Float64> a) {
           AnalysisRule rule,
           ProducerGenerator generator,
         ) async {
-          final file = File('${scratchDir.path}/case_${counter++}.dart');
+          final file = File.fromUri(
+            scratchDir.uri.resolve('case_${counter++}.dart'),
+          );
           file.writeAsStringSync(source);
           final context = collection.contextFor(file.path);
           context.changeFile(file.path);
@@ -1038,7 +1027,9 @@ int goodNestedClosureInsideArena() {
         int? selectionOffset,
         int selectionLength = 0,
       }) async {
-        final file = File('${scratchDir.path}/case_${counter++}.dart');
+        final file = File.fromUri(
+          scratchDir.uri.resolve('case_${counter++}.dart'),
+        );
         file.writeAsStringSync(source);
         final context = collection.contextFor(file.path);
         context.changeFile(file.path);

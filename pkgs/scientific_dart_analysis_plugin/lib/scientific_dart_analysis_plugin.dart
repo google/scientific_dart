@@ -12,16 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+/// Analyzer plugin rules and quick fixes for Scientific Dart (`package:ndarray`,
+/// `package:ndarray_ma`, `package:resource_scope`, and `package:symbolic_dart`).
+library;
+
 import 'package:analysis_server_plugin/plugin.dart';
 import 'package:analysis_server_plugin/registry.dart';
-import 'package:analyzer/analysis_rule/rule_context.dart';
-import 'package:analyzer/dart/analysis/results.dart';
-import 'package:analyzer/diagnostic/diagnostic.dart';
-import 'package:analyzer/error/listener.dart';
-// ignore: implementation_imports
-import 'package:analyzer/src/analysis_rule/rule_context.dart';
-// ignore: implementation_imports
-import 'package:analyzer/src/lint/linter_visitor.dart';
+import 'package:analyzer/analysis_rule/analysis_rule.dart';
 
 import 'src/fixes/ndarray_fixes.dart';
 import 'src/rules/advanced_memory_and_view_rules.dart';
@@ -119,48 +116,4 @@ final class ScientificDartAnalysisPlugin extends Plugin {
       WidenWithAsSpecFix.new,
     );
   }
-}
-
-/// Runs [rules] (defaulting to [createAllScientificDartRules]) against a
-/// resolved compilation unit [unitResult] and returns all reported
-/// [Diagnostic]s.
-List<Diagnostic> runScientificDartLintsOnUnit(
-  ResolvedUnitResult unitResult, {
-  List<AnalysisRule>? rules,
-}) {
-  final activeRules = rules ?? createAllScientificDartRules();
-  final recordingListener = RecordingDiagnosticListener();
-  final reporter = DiagnosticReporter(
-    recordingListener,
-    unitResult.libraryElement.firstFragment.source,
-  );
-
-  final contextUnit = RuleContextUnit(
-    file: unitResult.file,
-    content: unitResult.content,
-    diagnosticReporter: reporter,
-    unit: unitResult.unit,
-  );
-  final ruleContext = RuleContextWithResolvedResults(
-    [contextUnit],
-    contextUnit,
-    unitResult.typeProvider,
-    unitResult.typeSystem,
-    null,
-  )..currentUnit = contextUnit;
-
-  final visitorRegistry = RuleVisitorRegistryImpl(enableTiming: false);
-  for (final rule in activeRules) {
-    rule.reporter = reporter;
-    rule.registerNodeProcessors(visitorRegistry, ruleContext);
-  }
-
-  final astVisitor = AnalysisRuleVisitor(
-    visitorRegistry,
-    shouldPropagateExceptions: true,
-  );
-  unitResult.unit.accept(astVisitor);
-  astVisitor.afterLibrary();
-
-  return recordingListener.diagnostics;
 }

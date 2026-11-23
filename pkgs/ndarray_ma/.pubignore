@@ -1,0 +1,5 @@
+# Exclude local build artifacts, caches, and internal benchmarks
+.dart_tool/
+build/
+pubspec.lock
+benchmark/
