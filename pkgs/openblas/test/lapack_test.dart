@@ -167,5 +167,138 @@ void main() {
         calloc.free(nonSpd);
       }
     });
+
+    test('LAPACKE_dgesdd/sgesdd/zgesdd/cgesdd divide-and-conquer SVD', () {
+      const lapackColMajor = 102;
+      // Real f64 2x2: [[3, 0], [0, -4]] -> singular values [4.0, 3.0]
+      final aD = calloc<Double>(4);
+      final sD = calloc<Double>(2);
+      final uD = calloc<Double>(4);
+      final vtD = calloc<Double>(4);
+      // Real f32 2x3 (row-major) via col-major 3x2 transpose trick
+      final aF = calloc<Float>(6);
+      final sF = calloc<Float>(2);
+      final uF = calloc<Float>(4);
+      final vtF = calloc<Float>(6);
+      // Complex128 2x2 diagonal: [[3+4i, 0], [0, 5i]] -> singular values [5.0, 5.0]
+      final aZ = calloc<Double>(8);
+      final sZ = calloc<Double>(2);
+      final uZ = calloc<Double>(8);
+      final vtZ = calloc<Double>(8);
+      // Complex64 2x2 diagonal: [[0, 6i], [8, 0]] -> singular values [8.0, 6.0]
+      final aC = calloc<Float>(8);
+      final sC = calloc<Float>(2);
+      final uC = calloc<Float>(8);
+      final vtC = calloc<Float>(8);
+      try {
+        aD[0] = 3.0;
+        aD[1] = 0.0;
+        aD[2] = 0.0;
+        aD[3] = -4.0;
+        expect(
+          LAPACKE_dgesdd(
+            lapackColMajor,
+            83 /* 'S' */,
+            2,
+            2,
+            aD,
+            2,
+            sD,
+            vtD,
+            2,
+            uD,
+            2,
+          ),
+          equals(0),
+        );
+        expect(sD[0], closeTo(4.0, 1e-12));
+        expect(sD[1], closeTo(3.0, 1e-12));
+
+        // 2x3 row-major [[3, 0, 0], [0, 4, 0]] -> col-major 3x2
+        aF[0] = 3.0;
+        aF[4] = 4.0;
+        expect(
+          LAPACKE_sgesdd(
+            lapackColMajor,
+            83 /* 'S' */,
+            3,
+            2,
+            aF,
+            3,
+            sF,
+            vtF,
+            3,
+            uF,
+            2,
+          ),
+          equals(0),
+        );
+        expect(sF[0], closeTo(4.0, 1e-5));
+        expect(sF[1], closeTo(3.0, 1e-5));
+
+        aZ[0] = 3.0;
+        aZ[1] = 4.0;
+        aZ[6] = 0.0;
+        aZ[7] = 5.0;
+        expect(
+          LAPACKE_zgesdd(
+            lapackRowMajor,
+            65 /* 'A' */,
+            2,
+            2,
+            aZ,
+            2,
+            sZ,
+            uZ,
+            2,
+            vtZ,
+            2,
+          ),
+          equals(0),
+        );
+        expect(sZ[0], closeTo(5.0, 1e-12));
+        expect(sZ[1], closeTo(5.0, 1e-12));
+
+        aC[2] = 0.0;
+        aC[3] = 6.0;
+        aC[4] = 8.0;
+        aC[5] = 0.0;
+        expect(
+          LAPACKE_cgesdd(
+            lapackRowMajor,
+            78 /* 'N' */,
+            2,
+            2,
+            aC,
+            2,
+            sC,
+            nullptr,
+            1,
+            nullptr,
+            1,
+          ),
+          equals(0),
+        );
+        expect(sC[0], closeTo(8.0, 1e-5));
+        expect(sC[1], closeTo(6.0, 1e-5));
+      } finally {
+        calloc.free(aD);
+        calloc.free(sD);
+        calloc.free(uD);
+        calloc.free(vtD);
+        calloc.free(aF);
+        calloc.free(sF);
+        calloc.free(uF);
+        calloc.free(vtF);
+        calloc.free(aZ);
+        calloc.free(sZ);
+        calloc.free(uZ);
+        calloc.free(vtZ);
+        calloc.free(aC);
+        calloc.free(sC);
+        calloc.free(uC);
+        calloc.free(vtC);
+      }
+    });
   });
 }

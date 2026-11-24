@@ -983,7 +983,7 @@ ACCEL_EXPORT void cblas_zgemv(int order, int transA, int m, int n, const void* a
         );
         final buildTargetTag = isAndroid
             ? 'android-${arch.name}-api$androidNdkApi'
-            : '${os.name}-${arch.name}';
+            : '${os.name}-${arch.name}-t64';
         final sharedOpenblasBase = (!isAndroid && legacyExtractDir.existsSync())
             ? outputDir
             : Directory.fromUri(
@@ -1110,6 +1110,7 @@ ACCEL_EXPORT void cblas_zgemv(int order, int transA, int m, int n, const void* a
                   'DYNAMIC_LIST=NEHALEM SANDYBRIDGE HASWELL SKYLAKEX ZEN',
                 ],
                 'USE_THREAD=1',
+                'NUM_THREADS=64',
                 'FIXED_LIBNAME=1',
                 if (os != OS.current || arch != Architecture.current)
                   OS.current == OS.macOS ? 'HOSTCC=clang' : 'HOSTCC=gcc',

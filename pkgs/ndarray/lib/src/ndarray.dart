@@ -6881,6 +6881,14 @@ void _copyContiguousNDArray(NDArray src, NDArray dest, int size) {
 
 bool _openblasInitialized = false;
 
+/// Marks OpenBLAS thread configuration as explicitly initialized by the caller
+/// (e.g. via `setNumThreads`) so subsequent first-time [NDArray] allocation
+/// does not overwrite the chosen thread count back to `1`.
+@internal
+void markOpenBlasThreadsInitialized() {
+  _openblasInitialized = true;
+}
+
 void _initializeOpenBLASOnce() {
   if (_openblasInitialized) return;
   _openblasInitialized = true;
