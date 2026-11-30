@@ -354,10 +354,7 @@ dependency_overrides:
   resource_scope:
     path: "$wsPath/pkgs/resource_scope"
 
-$hooksSection
-flutter:
-  uses-material-design: true
-''');
+$hooksSection''');
 
   final analysisOptionsFile = File('${appDir.path}/analysis_options.yaml');
   await analysisOptionsFile.writeAsString('''
@@ -375,14 +372,13 @@ analyzer:
   final mainDartFile = File('${appDir.path}/lib/main.dart');
   await mainDartFile.parent.create(recursive: true);
   await mainDartFile.writeAsString('''
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 void main() {
   runApp(
-    const MaterialApp(
-      home: Scaffold(
-        body: Center(child: Text('scientific_dart mobile smoke app')),
-      ),
+    const Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(child: Text('scientific_dart mobile smoke app')),
     ),
   );
 }
