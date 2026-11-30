@@ -266,6 +266,11 @@ void _patchAndroidMinSdk(Directory appDir) {
   }
 }
 
+Architecture get _hostIosSimulatorArch =>
+    Architecture.current == Architecture.arm64
+    ? Architecture.arm64
+    : Architecture.x64;
+
 void _patchIosDeploymentTarget(Directory appDir) {
   final pbxproj = File('${appDir.path}/ios/Runner.xcodeproj/project.pbxproj');
   if (pbxproj.existsSync()) {
@@ -280,6 +285,31 @@ void _patchIosDeploymentTarget(Directory appDir) {
       },
     );
     pbxproj.writeAsStringSync(content);
+  }
+
+  // Restrict generic simulator builds (`flutter build ios --simulator --debug`)
+  // to the host's native simulator slice (`arm64` on Apple Silicon, `x86_64` on
+  // Intel) rather than cross-compiling a universal `arm64 + x86_64` fat bundle
+  // (compiling Highway's multi-target x86_64 `hwy_contrib` under Apple Clang
+  // takes ~36 minutes cold, and `artifacts.yml` already verifies both slices).
+  final debugXcconfig = File('${appDir.path}/ios/Flutter/Debug.xcconfig');
+  if (debugXcconfig.existsSync()) {
+    final hostSimArch = _hostIosSimulatorArch == Architecture.arm64
+        ? 'arm64'
+        : 'x86_64';
+    const desiredLine = 'ARCHS[sdk=iphonesimulator*]';
+    final linePattern = RegExp(
+      r'^ARCHS\[sdk=iphonesimulator\*\]\s*=.*$',
+      multiLine: true,
+    );
+    final existing = debugXcconfig.readAsStringSync();
+    final updated = linePattern.hasMatch(existing)
+        ? existing.replaceAll(linePattern, '$desiredLine = $hostSimArch')
+        : '$existing${existing.endsWith('\n') ? '' : '\n'}'
+              '$desiredLine = $hostSimArch\n';
+    if (updated != existing) {
+      debugXcconfig.writeAsStringSync(updated);
+    }
   }
 }
 
@@ -913,23 +943,21 @@ Future<void> _buildAndVerifyIosBundles({
   );
 
   stdout.writeln(
-    '=== Building iOS Simulator bundle (`flutter build ios --simulator --debug`) ===',
+    '=== Building iOS Simulator bundle (`flutter build ios --simulator --debug --no-codesign`) ===',
   );
   await _runStreaming(flutterBin, [
     'build',
     'ios',
     '--simulator',
     '--debug',
+    '--no-codesign',
   ], workingDirectory: appDir.path);
   final simFrameworksDir = Directory(
     '${appDir.path}/build/ios/iphonesimulator/Runner.app/Frameworks',
   );
-  final simArch = Architecture.current == Architecture.arm64
-      ? Architecture.arm64
-      : Architecture.x64;
   await _verifyIosFrameworksDir(
     frameworksDir: simFrameworksDir,
-    targetArch: simArch,
+    targetArch: _hostIosSimulatorArch,
     targetIosSdk: IOSSdk.iPhoneSimulator,
   );
 }
@@ -1033,6 +1061,14 @@ Future<void> _runIosIntegrationTest({
     '-d',
     deviceId,
   ], workingDirectory: appDir.path);
+  final simFrameworksDir = Directory(
+    '${appDir.path}/build/ios/iphonesimulator/Runner.app/Frameworks',
+  );
+  await _verifyIosFrameworksDir(
+    frameworksDir: simFrameworksDir,
+    targetArch: _hostIosSimulatorArch,
+    targetIosSdk: IOSSdk.iPhoneSimulator,
+  );
 }
 
 Future<String> _ensureBootedIosSimulator({required String flutterBin}) async {

@@ -147,8 +147,14 @@ jobs:
       - name: Install Workspace Dependencies
         run: dart pub get
 
-      - name: Build iOS Device & Simulator Bundles and Run Simulator Integration Tests
+      - name: Build iOS Device & Simulator Bundles & Verify Mach-O Hygiene
         run: |
           dart tool/verify_mobile_flutter.dart \
             --platform ios \
-            --action all
+            --action build
+
+      - name: Run Integration Tests on iOS Simulator
+        run: |
+          dart tool/verify_mobile_flutter.dart \
+            --platform ios \
+            --action integration
