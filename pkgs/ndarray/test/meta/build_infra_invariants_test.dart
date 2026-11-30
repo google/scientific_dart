@@ -1052,4 +1052,44 @@ void main() {
       },
     );
   });
+
+  group('Mobile Flutter CI Workflow & Verification Harness', () {
+    test(
+      'mobile.yml pins all actions to 40-char commit SHAs and exercises Android 16 KB emulator + iOS Simulator',
+      () {
+        final mobileWorkflow = File(
+          '${repoRoot.path}/.github/workflows/mobile.yml',
+        );
+        expect(mobileWorkflow.existsSync(), isTrue);
+        final content = mobileWorkflow.readAsStringSync();
+
+        expect(content, contains('google_apis_ps16k'));
+        expect(content, contains('--expect-16kb-pages'));
+        expect(content, contains('--platform android'));
+        expect(content, contains('--platform ios'));
+
+        final usesLines = content
+            .split('\n')
+            .map((l) => l.trim())
+            .where((l) => l.startsWith('uses:') || l.startsWith('- uses:'))
+            .toList();
+        expect(usesLines, isNotEmpty);
+        final shaPinnedPattern = RegExp(
+          r'^(?:-\s+)?uses:\s+[\w.-]+/[\w./-]+@[0-9a-f]{40}(?:\s+#.*)?$',
+        );
+        for (final line in usesLines) {
+          expect(
+            shaPinnedPattern.hasMatch(line),
+            isTrue,
+            reason: 'Expected 40-char SHA-pinned action in mobile.yml: $line',
+          );
+        }
+
+        final verifyScript = File(
+          '${repoRoot.path}/tool/verify_mobile_flutter.dart',
+        );
+        expect(verifyScript.existsSync(), isTrue);
+      },
+    );
+  });
 }
