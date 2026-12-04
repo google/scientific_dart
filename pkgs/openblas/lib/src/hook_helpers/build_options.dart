@@ -258,3 +258,18 @@ hooks:
       'localPath: $localPath, localExtensionsPath: $localExtensionsPath, '
       'checkoutPath: $checkoutPath, sanitize: $sanitize, coverage: $coverage)';
 }
+
+/// Returns a defensive copy of [environment] with GNU Make's implicit-rule
+/// architecture variables (`TARGET_ARCH` and `TARGET_MACH`) removed.
+///
+/// GNU Make's built-in compile rules expand `$(TARGET_ARCH)` and
+/// `$(TARGET_MACH)` directly onto `cc`/`gfortran` command lines, which breaks
+/// OpenBLAS `lapack-netlib` builds whenever an ambient environment defines
+/// them (for example `TARGET_ARCH=x64`). Removing them from the subprocess
+/// environment avoids poisoning built-in rules without overriding any
+/// assignments inside OpenBLAS's own makefiles.
+Map<String, String> sanitizeOpenBlasMakeEnvironment(
+  Map<String, String> environment,
+) => Map<String, String>.of(environment)
+  ..remove('TARGET_ARCH')
+  ..remove('TARGET_MACH');

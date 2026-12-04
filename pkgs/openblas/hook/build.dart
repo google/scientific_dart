@@ -1127,15 +1127,16 @@ ACCEL_EXPORT void cblas_zgemv(int order, int transA, int m, int n, const void* a
               '.',
             ], workingDirectory: extractDir);
 
-            // Strip ambient TARGET_ARCH from the environment and clear it on
-            // the make command line: GNU Make's built-in implicit compile
-            // rules expand $(TARGET_ARCH) directly onto cc/gfortran commands
-            // (e.g. `lapack-netlib` builds of ssytrd_sb2st.o / slatms.o).
-            final makeEnv = Map<String, String>.of(Platform.environment)
-              ..remove('TARGET_ARCH');
+            // Strip GNU Make's implicit-rule variables (TARGET_ARCH,
+            // TARGET_MACH) from the subprocess environment without overriding
+            // them on the command line, so ambient CI env vars do not poison
+            // `<builtin>` rules in `lapack-netlib`.
+            final makeEnv = sanitizeOpenBlasMakeEnvironment(
+              Platform.environment,
+            );
             final buildResult = await Process.run(
               'make',
-              [...makeArgs, 'TARGET_ARCH='],
+              makeArgs,
               workingDirectory: extractDir,
               environment: makeEnv,
               includeParentEnvironment: false,
