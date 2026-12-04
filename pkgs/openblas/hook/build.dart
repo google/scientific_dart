@@ -1127,10 +1127,18 @@ ACCEL_EXPORT void cblas_zgemv(int order, int transA, int m, int n, const void* a
               '.',
             ], workingDirectory: extractDir);
 
+            // Strip ambient TARGET_ARCH from the environment and clear it on
+            // the make command line: GNU Make's built-in implicit compile
+            // rules expand $(TARGET_ARCH) directly onto cc/gfortran commands
+            // (e.g. `lapack-netlib` builds of ssytrd_sb2st.o / slatms.o).
+            final makeEnv = Map<String, String>.of(Platform.environment)
+              ..remove('TARGET_ARCH');
             final buildResult = await Process.run(
               'make',
-              makeArgs,
+              [...makeArgs, 'TARGET_ARCH='],
               workingDirectory: extractDir,
+              environment: makeEnv,
+              includeParentEnvironment: false,
             );
             if (buildResult.exitCode != 0) {
               throw StateError(
