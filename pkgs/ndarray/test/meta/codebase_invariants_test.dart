@@ -3291,6 +3291,74 @@ void main() {
         reason:
             'outerUfunc must delegate to binaryUfunc (native C strided kernels) rather than manual Dart pointer loops',
       );
+
+      // Performance invariants:
+      // 1. Contiguous binary arithmetic dispatches same-type ops through Highway SIMD.
+      final customUfuncsCpp = File(
+        '${hookDir.path}/custom_ufuncs.cpp',
+      ).readAsStringSync();
+      for (final dispatch in [
+        'v_dispatch_add(',
+        'v_dispatch_sub(',
+        'v_dispatch_mul(',
+        'v_dispatch_div(',
+      ]) {
+        final idx = customUfuncsCpp.indexOf(dispatch);
+        expect(idx, greaterThan(0), reason: 'Missing $dispatch');
+        final snippet = customUfuncsCpp.substring(idx, idx + 600);
+        expect(
+          snippet,
+          contains('v_binary_hwy_impl('),
+          reason:
+              '$dispatch must dispatch same-type contiguous ops via Highway SIMD',
+        );
+      }
+
+      // 2. svd / svdValues use divide-and-conquer LAPACKE_*gesdd (not QR-based gesvd).
+      final linalgDart = File(
+        '${libDir.path}/src/operations/linalg.dart',
+      ).readAsStringSync();
+      for (final sym in [
+        'LAPACKE_dgesdd(',
+        'LAPACKE_sgesdd(',
+        'LAPACKE_zgesdd(',
+        'LAPACKE_cgesdd(',
+      ]) {
+        expect(
+          linalgDart,
+          contains(sym),
+          reason:
+              'linalg.dart svd/svdValues must dispatch to divide-and-conquer $sym',
+        );
+      }
+      expect(
+        linalgDart,
+        isNot(contains('LAPACKE_dgesvd(')),
+        reason: 'linalg.dart must not regress to slower LAPACKE_dgesvd',
+      );
+
+      // 3. setNumThreads prevents _initializeOpenBLASOnce from overwriting user threads.
+      final utilityDart = File(
+        '${libDir.path}/src/operations/math/utility.dart',
+      ).readAsStringSync();
+      expect(
+        utilityDart,
+        contains('markOpenBlasThreadsInitialized()'),
+        reason:
+            'setNumThreads() must mark OpenBLAS threads initialized so first NDArray allocation does not reset threads back to 1',
+      );
+
+      // 4. OpenBLAS Linux source build configures NUM_THREADS=64 so CI-built
+      // prebuilt artifacts do not cap threads to the runner core count.
+      final openblasBuildDart = File(
+        '${monorepoRoot.path}/pkgs/openblas/hook/build.dart',
+      ).readAsStringSync();
+      expect(
+        openblasBuildDart,
+        contains("'NUM_THREADS=64'"),
+        reason:
+            'pkgs/openblas/hook/build.dart must pass NUM_THREADS=64 to OpenBLAS make',
+      );
     });
 
     test(

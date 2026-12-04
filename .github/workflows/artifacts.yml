@@ -145,26 +145,26 @@ jobs:
       - name: Build Native Artifacts
         shell: bash
         env:
-          TARGET_OS: ${{ matrix.target_os }}
-          TARGET_ARCH: ${{ matrix.target_arch }}
-          IOS_SDK: ${{ matrix.ios_sdk }}
+          ARTIFACT_TARGET_OS: ${{ matrix.target_os }}
+          ARTIFACT_TARGET_ARCH: ${{ matrix.target_arch }}
+          ARTIFACT_IOS_SDK: ${{ matrix.ios_sdk }}
         run: |
-          ARGS=(--os "$TARGET_OS" --architecture "$TARGET_ARCH" --output-dir dist)
-          if [ -n "$IOS_SDK" ]; then
-            ARGS+=(--ios-sdk "$IOS_SDK")
+          ARGS=(--os "$ARTIFACT_TARGET_OS" --architecture "$ARTIFACT_TARGET_ARCH" --output-dir dist)
+          if [ -n "$ARTIFACT_IOS_SDK" ]; then
+            ARGS+=(--ios-sdk "$ARTIFACT_IOS_SDK")
           fi
           dart tool/build_artifacts.dart "${ARGS[@]}"
 
       - name: Verify Exported Native Symbols, Binary Hygiene, & Embedded Source Hash
         shell: bash
         env:
-          TARGET_OS: ${{ matrix.target_os }}
-          TARGET_ARCH: ${{ matrix.target_arch }}
-          IOS_SDK: ${{ matrix.ios_sdk }}
+          ARTIFACT_TARGET_OS: ${{ matrix.target_os }}
+          ARTIFACT_TARGET_ARCH: ${{ matrix.target_arch }}
+          ARTIFACT_IOS_SDK: ${{ matrix.ios_sdk }}
         run: |
-          ARGS=(--os "$TARGET_OS" --architecture "$TARGET_ARCH" --artifact-dir dist)
-          if [ -n "$IOS_SDK" ]; then
-            ARGS+=(--ios-sdk "$IOS_SDK")
+          ARGS=(--os "$ARTIFACT_TARGET_OS" --architecture "$ARTIFACT_TARGET_ARCH" --artifact-dir dist)
+          if [ -n "$ARTIFACT_IOS_SDK" ]; then
+            ARGS+=(--ios-sdk "$ARTIFACT_IOS_SDK")
           fi
           dart tool/check_native_symbols.dart "${ARGS[@]}"
 

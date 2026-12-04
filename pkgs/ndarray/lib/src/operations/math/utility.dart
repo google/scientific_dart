@@ -32,6 +32,7 @@ void setNumThreads(int numThreads) {
   if (numThreads < 1) {
     throw ArgumentError.value(numThreads, 'numThreads', 'Must be at least 1');
   }
+  markOpenBlasThreadsInitialized();
   openblas_set_num_threads(numThreads);
 }
 

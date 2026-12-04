@@ -291,5 +291,97 @@ void main() {
         );
       },
     );
+
+    test(
+      'sanitizeOpenBlasMakeEnvironment strips TARGET_ARCH/TARGET_MACH without mutating input',
+      () {
+        final original = <String, String>{
+          'PATH': '/usr/bin',
+          'CC': 'gcc',
+          'TARGET_ARCH': 'x64',
+          'TARGET_MACH': 'arm64',
+        };
+        final sanitized = sanitizeOpenBlasMakeEnvironment(original);
+        expect(sanitized, equals({'PATH': '/usr/bin', 'CC': 'gcc'}));
+        expect(original.containsKey('TARGET_ARCH'), isTrue);
+        expect(original.containsKey('TARGET_MACH'), isTrue);
+      },
+    );
+
+    test(
+      'sanitized environment prevents GNU Make <builtin> rules from leaking TARGET_ARCH and TARGET_MACH',
+      () {
+        ProcessResult versionCheck;
+        try {
+          versionCheck = Process.runSync('make', ['--version']);
+        } on ProcessException {
+          markTestSkipped('GNU Make is not available on PATH.');
+          return;
+        }
+        if (versionCheck.exitCode != 0 ||
+            !(versionCheck.stdout as String).contains('GNU Make')) {
+          markTestSkipped('GNU Make is not available on PATH.');
+          return;
+        }
+        final tempDir = Directory.systemTemp.createTempSync(
+          'openblas_make_env_test_',
+        );
+        try {
+          // `.c -> .o` uses COMPILE.c ($(TARGET_ARCH));
+          // `.s -> .o` uses COMPILE.s ($(TARGET_MACH)).
+          File('${tempDir.path}/probe.c').writeAsStringSync('int x = 0;\n');
+          File('${tempDir.path}/probe_asm.s').writeAsStringSync('\n');
+          const archSentinel = '__SENTINEL_TARGET_ARCH__';
+          const machSentinel = '__SENTINEL_TARGET_MACH__';
+          final poisonedEnv = <String, String>{
+            ...Platform.environment,
+            'TARGET_ARCH': archSentinel,
+            'TARGET_MACH': machSentinel,
+          };
+          final unsanitized = Process.runSync(
+            'make',
+            ['-n', 'probe.o', 'probe_asm.o'],
+            workingDirectory: tempDir.path,
+            environment: poisonedEnv,
+            includeParentEnvironment: false,
+          );
+          expect(
+            unsanitized.exitCode,
+            equals(0),
+            reason: '${unsanitized.stderr}',
+          );
+          final unsanitizedStdout = unsanitized.stdout as String;
+          expect(
+            unsanitizedStdout,
+            contains(archSentinel),
+            reason:
+                'Sanity check: unsanitized TARGET_ARCH should leak into GNU Make COMPILE.c rule.',
+          );
+          expect(
+            unsanitizedStdout,
+            contains(machSentinel),
+            reason:
+                'Sanity check: unsanitized TARGET_MACH should leak into GNU Make COMPILE.s rule.',
+          );
+
+          final sanitized = Process.runSync(
+            'make',
+            ['-n', 'probe.o', 'probe_asm.o'],
+            workingDirectory: tempDir.path,
+            environment: sanitizeOpenBlasMakeEnvironment(poisonedEnv),
+            includeParentEnvironment: false,
+          );
+          expect(sanitized.exitCode, equals(0), reason: '${sanitized.stderr}');
+          final sanitizedStdout = sanitized.stdout as String;
+          expect(sanitizedStdout, isNot(contains(archSentinel)));
+          expect(sanitizedStdout, isNot(contains(machSentinel)));
+        } finally {
+          if (tempDir.existsSync()) {
+            tempDir.deleteSync(recursive: true);
+          }
+        }
+      },
+      skip: Platform.isWindows ? 'GNU Make builtin test is Unix-only' : false,
+    );
   });
 }

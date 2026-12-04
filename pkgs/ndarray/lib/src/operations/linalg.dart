@@ -4327,88 +4327,37 @@ NDArray<R> cholesky<R extends DTypeTag, Out extends R>(
       return (u: uMat, s: sMat, vh: vhMat);
     }
 
-    if (m < n) {
-      // Compute SVD of A^H (or A^T for real)
-      final axes = List<int>.generate(rank, (i) => i);
-      axes[rank - 2] = rank - 1;
-      axes[rank - 1] = rank - 2;
-      final aT = a.dtype.isComplex
-          ? conj(a.transpose(axes))
-          : a.transpose(axes).copy();
-      try {
-        final resT = _svd<T>(aT, fullMatrices: fullMatrices);
-        final uNew = a.dtype.isComplex
-            ? conj(resT.vh.transpose(axes))
-            : resT.vh.transpose(axes);
-        final sNew = resT.s;
-        final vhNew = a.dtype.isComplex
-            ? conj(resT.u.transpose(axes))
-            : resT.u.transpose(axes);
-
-        final uResult = out?.u ?? uNew;
-        final sResult = out?.s ?? sNew;
-        final vhResult = out?.vh ?? vhNew;
-
-        if (out != null) {
-          uNew.copy(out: out.u);
-          sNew.copy(out: out.s);
-          vhNew.copy(out: out.vh);
-          uNew.dispose();
-          sNew.dispose();
-          vhNew.dispose();
-          return (u: uResult, s: sResult, vh: vhResult);
-        } else {
-          final uCopy = uResult.copy();
-          final vhCopy = vhResult.copy();
-          uNew.dispose();
-          vhNew.dispose();
-          uResult.dispose();
-          vhResult.dispose();
-          uCopy.detachToParentScope();
-          sNew.detachToParentScope();
-          vhCopy.detachToParentScope();
-          return (u: uCopy, s: sNew, vh: vhCopy);
-        }
-      } finally {
-        aT.dispose();
-      }
-    }
-
     final dtypeS = a.dtype.isComplex
         ? (a.dtype == DType.complex128 ? DType.float64 : DType.float32)
         : a.dtype;
 
-    final uCols = fullMatrices ? m : n;
-    final jobu = fullMatrices ? 65 : 83; // 'A' = 65, 'S' = 83
-    final jobvt = fullMatrices ? 65 : 83;
+    final k = m < n ? m : n;
+    final uCols = fullMatrices ? m : k;
+    final vtRows = fullMatrices ? n : k;
+    final jobz = fullMatrices ? 65 : 83; // 'A' = 65, 'S' = 83
     final uShape = [...stackShape, m, uCols];
-    final sShape = [...stackShape, n];
-    final vtShape = [...stackShape, n, n];
+    final sShape = [...stackShape, k];
+    final vtShape = [...stackShape, vtRows, n];
 
-    final NDArray<T> uMat = out?.u ?? NDArray<T>.zeros(uShape, a.dtype);
+    final NDArray<T> uMat = out?.u ?? NDArray<T>.create(uShape, a.dtype);
     final NDArray<DTypeTag> sMat =
-        out?.s ?? NDArray<DTypeTag>.zeros(sShape, dtypeS);
-    final NDArray<T> vtMat = out?.vh ?? NDArray<T>.zeros(vtShape, a.dtype);
+        out?.s ?? NDArray<DTypeTag>.create(sShape, dtypeS);
+    final NDArray<T> vtMat = out?.vh ?? NDArray<T>.create(vtShape, a.dtype);
 
     final aCopy = NDArray<T>.create([m, n], a.dtype);
-    final marker = ScratchArena.marker;
     try {
-      final superbLen = math.max(1, n - 1);
-      final ffi.Pointer<ffi.Void> superb = switch (a.dtype) {
-        DType.float64 || DType.complex128 => ScratchArena.allocate<ffi.Double>(
-          superbLen * ffi.sizeOf<ffi.Double>(),
-        ).cast<ffi.Void>(),
-        _ => ScratchArena.allocate<ffi.Float>(
-          superbLen * ffi.sizeOf<ffi.Float>(),
-        ).cast<ffi.Void>(),
-      };
-
       walkStackCoords(stackShape, List<int>.filled(stackShape.length, 0), 0, (
         coords,
       ) {
         var offsetA = 0;
+        var offsetU = 0;
+        var offsetS = 0;
+        var offsetVt = 0;
         for (var i = 0; i < coords.length; i++) {
           offsetA += coords[i] * a.strides[i];
+          offsetU += coords[i] * uMat.strides[i];
+          offsetS += coords[i] * sMat.strides[i];
+          offsetVt += coords[i] * vtMat.strides[i];
         }
 
         final sliceView = NDArray.view(
@@ -4420,151 +4369,92 @@ NDArray<R> cholesky<R extends DTypeTag, Out extends R>(
         sliceView.copy(out: aCopy);
         sliceView.dispose();
 
-        final NDArray<DTypeTag> s2D =
-            (a.dtype == DType.float32 || a.dtype == DType.complex64)
-            ? NDArray<Float32>.zeros([n], DType.float32)
-            : NDArray<Float64>.zeros([n], DType.float64);
-        final NDArray u2D = NDArray.zeros([m, uCols], a.dtype);
-        final NDArray vt2D = NDArray.zeros([n, n], a.dtype);
-
-        try {
-          final nf = _analyzeNonFinitePtr(aCopy.pointer, m * n, a.dtype);
-          if (nf.hasNaN || nf.hasInf) {
-            throw const IterationsExceededException(
-              'SVD did not converge (input contains non-finite values).',
-            );
-          }
-
-          final int info;
-          final String routine;
-          switch (a.dtype) {
-            case DType.float64:
-              routine = 'LAPACKE_dgesvd';
-              info = LAPACKE_dgesvd(
-                101,
-                jobu,
-                jobvt,
-                m,
-                n,
-                aCopy.pointer.cast<ffi.Double>(),
-                n,
-                s2D.pointer.cast<ffi.Double>(),
-                u2D.pointer.cast<ffi.Double>(),
-                uCols,
-                vt2D.pointer.cast<ffi.Double>(),
-                n,
-                superb.cast<ffi.Double>(),
-              );
-
-            case DType.float32:
-              routine = 'LAPACKE_sgesvd';
-              info = LAPACKE_sgesvd(
-                101,
-                jobu,
-                jobvt,
-                m,
-                n,
-                aCopy.pointer.cast<ffi.Float>(),
-                n,
-                s2D.pointer.cast<ffi.Float>(),
-                u2D.pointer.cast<ffi.Float>(),
-                uCols,
-                vt2D.pointer.cast<ffi.Float>(),
-                n,
-                superb.cast<ffi.Float>(),
-              );
-
-            case DType.complex128:
-              routine = 'LAPACKE_zgesvd';
-              info = LAPACKE_zgesvd(
-                101,
-                jobu,
-                jobvt,
-                m,
-                n,
-                aCopy.pointer.cast<ffi.Double>(),
-                n,
-                s2D.pointer.cast<ffi.Double>(),
-                u2D.pointer.cast<ffi.Double>(),
-                uCols,
-                vt2D.pointer.cast<ffi.Double>(),
-                n,
-                superb.cast<ffi.Double>(),
-              );
-
-            case DType.complex64:
-            default:
-              routine = 'LAPACKE_cgesvd';
-              info = LAPACKE_cgesvd(
-                101,
-                jobu,
-                jobvt,
-                m,
-                n,
-                aCopy.pointer.cast<ffi.Float>(),
-                n,
-                s2D.pointer.cast<ffi.Float>(),
-                u2D.pointer.cast<ffi.Float>(),
-                uCols,
-                vt2D.pointer.cast<ffi.Float>(),
-                n,
-                superb.cast<ffi.Float>(),
-              );
-          }
-          _checkLapackInfo(
-            info,
-            routine,
-            positiveKind: _LapackFailureKind.iterationsExceeded,
-            positiveMessage: '$routine failed to converge (info = $info).',
+        final nf = _analyzeNonFinitePtr(aCopy.pointer, m * n, a.dtype);
+        if (nf.hasNaN || nf.hasInf) {
+          throw const IterationsExceededException(
+            'SVD did not converge (input contains non-finite values).',
           );
-
-          var offsetU = 0;
-          for (var i = 0; i < coords.length; i++) {
-            offsetU += coords[i] * uMat.strides[i];
-          }
-          var offsetS = 0;
-          for (var i = 0; i < coords.length; i++) {
-            offsetS += coords[i] * sMat.strides[i];
-          }
-          var offsetVt = 0;
-          for (var i = 0; i < coords.length; i++) {
-            offsetVt += coords[i] * vtMat.strides[i];
-          }
-
-          final uSlice = NDArray<T>.view(
-            uMat,
-            shape: [m, uCols],
-            strides: uMat.strides.sublist(rank - 2),
-            offsetElements: offsetU,
-          );
-          u2D.copy(out: uSlice);
-          uSlice.dispose();
-
-          final sSlice = NDArray<DTypeTag>.view(
-            sMat,
-            shape: [n],
-            strides: sMat.strides.isEmpty ? [1] : [sMat.strides.last],
-            offsetElements: offsetS,
-          );
-          s2D.copy(out: sSlice);
-          sSlice.dispose();
-
-          final vtSlice = NDArray<T>.view(
-            vtMat,
-            shape: [n, n],
-            strides: vtMat.strides.sublist(rank - 2),
-            offsetElements: offsetVt,
-          );
-          vt2D.copy(out: vtSlice);
-          vtSlice.dispose();
-        } finally {
-          s2D.dispose();
-          u2D.dispose();
-          vt2D.dispose();
         }
+
+        final int info;
+        final String routine;
+        switch (a.dtype) {
+          case DType.float64:
+            // Row-major A (m x n) is col-major A^T (n x m); col-major gesdd
+            // yields U_col = V (row-major V^T) and VT_col = U^T (row-major U),
+            // avoiding LAPACKE's internal row<->col transposes and copies.
+            routine = 'LAPACKE_dgesdd';
+            info = LAPACKE_dgesdd(
+              102,
+              jobz,
+              n,
+              m,
+              aCopy.pointer.cast<ffi.Double>(),
+              n,
+              sMat.pointer.cast<ffi.Double>() + offsetS,
+              vtMat.pointer.cast<ffi.Double>() + offsetVt,
+              n,
+              uMat.pointer.cast<ffi.Double>() + offsetU,
+              uCols,
+            );
+
+          case DType.float32:
+            routine = 'LAPACKE_sgesdd';
+            info = LAPACKE_sgesdd(
+              102,
+              jobz,
+              n,
+              m,
+              aCopy.pointer.cast<ffi.Float>(),
+              n,
+              sMat.pointer.cast<ffi.Float>() + offsetS,
+              vtMat.pointer.cast<ffi.Float>() + offsetVt,
+              n,
+              uMat.pointer.cast<ffi.Float>() + offsetU,
+              uCols,
+            );
+
+          case DType.complex128:
+            routine = 'LAPACKE_zgesdd';
+            info = LAPACKE_zgesdd(
+              101,
+              jobz,
+              m,
+              n,
+              aCopy.pointer.cast<ffi.Double>(),
+              n,
+              sMat.pointer.cast<ffi.Double>() + offsetS,
+              uMat.pointer.cast<ffi.Double>() + (offsetU * 2),
+              uCols,
+              vtMat.pointer.cast<ffi.Double>() + (offsetVt * 2),
+              n,
+            );
+
+          case DType.complex64:
+          default:
+            routine = 'LAPACKE_cgesdd';
+            info = LAPACKE_cgesdd(
+              101,
+              jobz,
+              m,
+              n,
+              aCopy.pointer.cast<ffi.Float>(),
+              n,
+              sMat.pointer.cast<ffi.Float>() + offsetS,
+              uMat.pointer.cast<ffi.Float>() + (offsetU * 2),
+              uCols,
+              vtMat.pointer.cast<ffi.Float>() + (offsetVt * 2),
+              n,
+            );
+        }
+        _checkLapackInfo(
+          info,
+          routine,
+          positiveKind: _LapackFailureKind.iterationsExceeded,
+          positiveMessage: '$routine failed to converge (info = $info).',
+        );
       });
     } finally {
-      ScratchArena.reset(marker);
       aCopy.dispose();
     }
 
@@ -4610,48 +4500,24 @@ NDArray<DTypeTag> _svdVals<T extends DTypeTag>(
       return sMat;
     }
 
-    if (m < n) {
-      final axes = List<int>.generate(rank, (i) => i);
-      axes[rank - 2] = rank - 1;
-      axes[rank - 1] = rank - 2;
-      final aT = a.dtype.isComplex
-          ? conj(a.transpose(axes))
-          : a.transpose(axes).copy();
-      try {
-        final resT = _svdVals<T>(aT, rejectInf: rejectInf);
-        resT.detachToParentScope();
-        return resT;
-      } finally {
-        aT.dispose();
-      }
-    }
-
     final dtypeS = a.dtype.isComplex
         ? (a.dtype == DType.complex128 ? DType.float64 : DType.float32)
         : a.dtype;
 
-    final sShape = [...stackShape, n];
-    final NDArray<DTypeTag> sMat = NDArray<DTypeTag>.zeros(sShape, dtypeS);
+    final k = m < n ? m : n;
+    final sShape = [...stackShape, k];
+    final NDArray<DTypeTag> sMat = NDArray<DTypeTag>.create(sShape, dtypeS);
 
     final aCopy = NDArray<T>.create([m, n], a.dtype);
-    final marker = ScratchArena.marker;
     try {
-      final superbLen = math.max(1, n - 1);
-      final ffi.Pointer<ffi.Void> superb = switch (a.dtype) {
-        DType.float64 || DType.complex128 => ScratchArena.allocate<ffi.Double>(
-          superbLen * ffi.sizeOf<ffi.Double>(),
-        ).cast<ffi.Void>(),
-        _ => ScratchArena.allocate<ffi.Float>(
-          superbLen * ffi.sizeOf<ffi.Float>(),
-        ).cast<ffi.Void>(),
-      };
-
       walkStackCoords(stackShape, List<int>.filled(stackShape.length, 0), 0, (
         coords,
       ) {
         var offsetA = 0;
+        var offsetS = 0;
         for (var i = 0; i < coords.length; i++) {
           offsetA += coords[i] * a.strides[i];
+          offsetS += coords[i] * sMat.strides[i];
         }
 
         final sliceView = NDArray.view(
@@ -4663,124 +4529,97 @@ NDArray<DTypeTag> _svdVals<T extends DTypeTag>(
         sliceView.copy(out: aCopy);
         sliceView.dispose();
 
-        final NDArray<DTypeTag> s2D =
-            (a.dtype == DType.float32 || a.dtype == DType.complex64)
-            ? NDArray<Float32>.zeros([n], DType.float32)
-            : NDArray<DTypeTag>.zeros([n], DType.float64);
-
-        try {
-          final nf = _analyzeNonFinitePtr(aCopy.pointer, m * n, a.dtype);
-          if (nf.hasNaN || (rejectInf && nf.hasInf)) {
-            throw const IterationsExceededException(
-              'SVD did not converge (input contains non-finite values).',
-            );
-          }
-          if (nf.hasInf) {
-            _fillPtrWithNaN(s2D.pointer, n, s2D.dtype);
-          } else {
-            final int info;
-            final String routine;
-            switch (a.dtype) {
-              case DType.float64:
-                routine = 'LAPACKE_dgesvd';
-                info = LAPACKE_dgesvd(
-                  101,
-                  78,
-                  78,
-                  m,
-                  n,
-                  aCopy.pointer.cast<ffi.Double>(),
-                  n,
-                  s2D.pointer.cast<ffi.Double>(),
-                  ffi.nullptr,
-                  1,
-                  ffi.nullptr,
-                  1,
-                  superb.cast<ffi.Double>(),
-                );
-
-              case DType.float32:
-                routine = 'LAPACKE_sgesvd';
-                info = LAPACKE_sgesvd(
-                  101,
-                  78,
-                  78,
-                  m,
-                  n,
-                  aCopy.pointer.cast<ffi.Float>(),
-                  n,
-                  s2D.pointer.cast<ffi.Float>(),
-                  ffi.nullptr,
-                  1,
-                  ffi.nullptr,
-                  1,
-                  superb.cast<ffi.Float>(),
-                );
-
-              case DType.complex128:
-                routine = 'LAPACKE_zgesvd';
-                info = LAPACKE_zgesvd(
-                  101,
-                  78,
-                  78,
-                  m,
-                  n,
-                  aCopy.pointer.cast<ffi.Double>(),
-                  n,
-                  s2D.pointer.cast<ffi.Double>(),
-                  ffi.nullptr,
-                  1,
-                  ffi.nullptr,
-                  1,
-                  superb.cast<ffi.Double>(),
-                );
-
-              case DType.complex64:
-              default:
-                routine = 'LAPACKE_cgesvd';
-                info = LAPACKE_cgesvd(
-                  101,
-                  78,
-                  78,
-                  m,
-                  n,
-                  aCopy.pointer.cast<ffi.Float>(),
-                  n,
-                  s2D.pointer.cast<ffi.Float>(),
-                  ffi.nullptr,
-                  1,
-                  ffi.nullptr,
-                  1,
-                  superb.cast<ffi.Float>(),
-                );
-            }
-            _checkLapackInfo(
-              info,
-              routine,
-              positiveKind: _LapackFailureKind.iterationsExceeded,
-              positiveMessage: '$routine failed to converge (info = $info).',
-            );
-          }
-
-          var offsetS = 0;
-          for (var i = 0; i < coords.length; i++) {
-            offsetS += coords[i] * sMat.strides[i];
-          }
-
-          final sSlice = NDArray<DTypeTag>.view(
-            sMat,
-            shape: [n],
-            strides: sMat.strides.isEmpty ? [1] : [sMat.strides.last],
-            offsetElements: offsetS,
+        final nf = _analyzeNonFinitePtr(aCopy.pointer, m * n, a.dtype);
+        if (nf.hasNaN || (rejectInf && nf.hasInf)) {
+          throw const IterationsExceededException(
+            'SVD did not converge (input contains non-finite values).',
           );
-          s2D.copy(out: sSlice);
-          sSlice.dispose();
-        } finally {
-          s2D.dispose();
+        }
+        if (nf.hasInf) {
+          final slicePtr = sMat.dtype == DType.float32
+              ? (sMat.pointer.cast<ffi.Float>() + offsetS).cast<ffi.Void>()
+              : (sMat.pointer.cast<ffi.Double>() + offsetS).cast<ffi.Void>();
+          _fillPtrWithNaN(slicePtr, k, sMat.dtype);
+        } else {
+          // Singular values of A and A^T are identical for both real and
+          // complex matrices, so COL_MAJOR (n x m) avoids LAPACKE transposes.
+          final int info;
+          final String routine;
+          switch (a.dtype) {
+            case DType.float64:
+              routine = 'LAPACKE_dgesdd';
+              info = LAPACKE_dgesdd(
+                102,
+                78,
+                n,
+                m,
+                aCopy.pointer.cast<ffi.Double>(),
+                n,
+                sMat.pointer.cast<ffi.Double>() + offsetS,
+                ffi.nullptr,
+                1,
+                ffi.nullptr,
+                1,
+              );
+
+            case DType.float32:
+              routine = 'LAPACKE_sgesdd';
+              info = LAPACKE_sgesdd(
+                102,
+                78,
+                n,
+                m,
+                aCopy.pointer.cast<ffi.Float>(),
+                n,
+                sMat.pointer.cast<ffi.Float>() + offsetS,
+                ffi.nullptr,
+                1,
+                ffi.nullptr,
+                1,
+              );
+
+            case DType.complex128:
+              routine = 'LAPACKE_zgesdd';
+              info = LAPACKE_zgesdd(
+                102,
+                78,
+                n,
+                m,
+                aCopy.pointer.cast<ffi.Double>(),
+                n,
+                sMat.pointer.cast<ffi.Double>() + offsetS,
+                ffi.nullptr,
+                1,
+                ffi.nullptr,
+                1,
+              );
+
+            case DType.complex64:
+            default:
+              routine = 'LAPACKE_cgesdd';
+              info = LAPACKE_cgesdd(
+                102,
+                78,
+                n,
+                m,
+                aCopy.pointer.cast<ffi.Float>(),
+                n,
+                sMat.pointer.cast<ffi.Float>() + offsetS,
+                ffi.nullptr,
+                1,
+                ffi.nullptr,
+                1,
+              );
+          }
+          _checkLapackInfo(
+            info,
+            routine,
+            positiveKind: _LapackFailureKind.iterationsExceeded,
+            positiveMessage: '$routine failed to converge (info = $info).',
+          );
         }
       });
     } finally {
-      ScratchArena.reset(marker);
       aCopy.dispose();
     }
 
@@ -7973,8 +7812,8 @@ NDArray<R> cond<R extends DTypeTag, Out extends R>(
 ///   converge or if [a] contains non-finite values.
 ///
 /// **Performance considerations:**
-/// - Dispatches to LAPACK `dgesvd`/`sgesvd`/`zgesvd`/`cgesvd` with `jobu = 'N'`
-///   and `jobvt = 'N'`, avoiding singular vector formation ($O(M N \min(M, N))$).
+/// - Dispatches to LAPACK divide-and-conquer `dgesdd`/`sgesdd`/`zgesdd`/`cgesdd`
+///   with `jobz = 'N'`, avoiding singular vector formation ($O(M N \min(M, N))$).
 ///
 /// **Example:**
 /// {@example /example/linalg_advanced_example.dart lang=dart}

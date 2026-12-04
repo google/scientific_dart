@@ -594,6 +594,64 @@ external int LAPACKE_sgesvd(
   lapack_int Function(
     ffi.Int,
     ffi.Char,
+    lapack_int,
+    lapack_int,
+    ffi.Pointer<ffi.Double>,
+    lapack_int,
+    ffi.Pointer<ffi.Double>,
+    ffi.Pointer<ffi.Double>,
+    lapack_int,
+    ffi.Pointer<ffi.Double>,
+    lapack_int,
+  )
+>()
+external int LAPACKE_dgesdd(
+  int matrix_layout,
+  int jobz,
+  int m,
+  int n,
+  ffi.Pointer<ffi.Double> a,
+  int lda,
+  ffi.Pointer<ffi.Double> s,
+  ffi.Pointer<ffi.Double> u,
+  int ldu,
+  ffi.Pointer<ffi.Double> vt,
+  int ldvt,
+);
+
+@ffi.Native<
+  lapack_int Function(
+    ffi.Int,
+    ffi.Char,
+    lapack_int,
+    lapack_int,
+    ffi.Pointer<ffi.Float>,
+    lapack_int,
+    ffi.Pointer<ffi.Float>,
+    ffi.Pointer<ffi.Float>,
+    lapack_int,
+    ffi.Pointer<ffi.Float>,
+    lapack_int,
+  )
+>()
+external int LAPACKE_sgesdd(
+  int matrix_layout,
+  int jobz,
+  int m,
+  int n,
+  ffi.Pointer<ffi.Float> a,
+  int lda,
+  ffi.Pointer<ffi.Float> s,
+  ffi.Pointer<ffi.Float> u,
+  int ldu,
+  ffi.Pointer<ffi.Float> vt,
+  int ldvt,
+);
+
+@ffi.Native<
+  lapack_int Function(
+    ffi.Int,
+    ffi.Char,
     ffi.Char,
     lapack_int,
     ffi.Pointer<ffi.Double>,
@@ -1278,6 +1336,64 @@ external int LAPACKE_cgesvd(
   ffi.Pointer<ffi.Float> vt,
   int ldvt,
   ffi.Pointer<ffi.Float> superb,
+);
+
+@ffi.Native<
+  lapack_int Function(
+    ffi.Int,
+    ffi.Char,
+    lapack_int,
+    lapack_int,
+    ffi.Pointer<ffi.Double>,
+    lapack_int,
+    ffi.Pointer<ffi.Double>,
+    ffi.Pointer<ffi.Double>,
+    lapack_int,
+    ffi.Pointer<ffi.Double>,
+    lapack_int,
+  )
+>()
+external int LAPACKE_zgesdd(
+  int matrix_layout,
+  int jobz,
+  int m,
+  int n,
+  ffi.Pointer<ffi.Double> a,
+  int lda,
+  ffi.Pointer<ffi.Double> s,
+  ffi.Pointer<ffi.Double> u,
+  int ldu,
+  ffi.Pointer<ffi.Double> vt,
+  int ldvt,
+);
+
+@ffi.Native<
+  lapack_int Function(
+    ffi.Int,
+    ffi.Char,
+    lapack_int,
+    lapack_int,
+    ffi.Pointer<ffi.Float>,
+    lapack_int,
+    ffi.Pointer<ffi.Float>,
+    ffi.Pointer<ffi.Float>,
+    lapack_int,
+    ffi.Pointer<ffi.Float>,
+    lapack_int,
+  )
+>()
+external int LAPACKE_cgesdd(
+  int matrix_layout,
+  int jobz,
+  int m,
+  int n,
+  ffi.Pointer<ffi.Float> a,
+  int lda,
+  ffi.Pointer<ffi.Float> s,
+  ffi.Pointer<ffi.Float> u,
+  int ldu,
+  ffi.Pointer<ffi.Float> vt,
+  int ldvt,
 );
 
 @ffi.Native<
