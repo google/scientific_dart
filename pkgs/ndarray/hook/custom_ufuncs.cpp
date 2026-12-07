@@ -2334,6 +2334,54 @@ static void v_binary_impl(const T1 *a, const T2 *b, TRes *res, int64_t size, con
     }
 }
 
+template <typename T, typename VecOp, typename ScalarOp>
+static inline void v_binary_hwy_impl(
+    const T *a, const T *b, T *res, int64_t size, const uint8_t *mask,
+    VecOp vec_op, ScalarOp scalar_op) {
+    if (a == nullptr || b == nullptr || res == nullptr || size <= 0) return;
+    if (HWY_UNLIKELY(mask != nullptr)) {
+        v_binary_impl(a, b, res, size, mask, scalar_op);
+        return;
+    }
+    const bool overlap =
+        contiguous_buffers_overlap_not_identical(a, (size_t)size * sizeof(T), res, (size_t)size * sizeof(T)) ||
+        contiguous_buffers_overlap_not_identical(b, (size_t)size * sizeof(T), res, (size_t)size * sizeof(T));
+    if (HWY_UNLIKELY(overlap)) {
+        v_binary_impl(a, b, res, size, nullptr, scalar_op);
+        return;
+    }
+    const hn::ScalableTag<T> d;
+    const int64_t N = hn::Lanes(d);
+    int64_t i = 0;
+    // Peel scalar elements to align `res + i` to the SIMD vector width (e.g.
+    // 32 bytes on AVX2). glibc malloc >= 128 KB aligns to `addr % 64 == 16`,
+    // which otherwise causes 50% of 32-byte loads/stores to split 64-byte
+    // cache lines. Aligning `res` simultaneously aligns `a` and `b` whenever
+    // they share the same allocator alignment.
+    const size_t vec_bytes = static_cast<size_t>(N) * sizeof(T);
+    if (vec_bytes > sizeof(T) &&
+        (vec_bytes & (vec_bytes - 1)) == 0 &&
+        (reinterpret_cast<uintptr_t>(res) & (sizeof(T) - 1)) == 0) {
+        while (i < size &&
+               (reinterpret_cast<uintptr_t>(res + i) & (vec_bytes - 1)) != 0) {
+            res[i] = scalar_op(a[i], b[i]);
+            i++;
+        }
+    }
+    for (; i + 4 * N <= size; i += 4 * N) {
+        hn::StoreU(vec_op(hn::LoadU(d, a + i), hn::LoadU(d, b + i)), d, res + i);
+        hn::StoreU(vec_op(hn::LoadU(d, a + i + N), hn::LoadU(d, b + i + N)), d, res + i + N);
+        hn::StoreU(vec_op(hn::LoadU(d, a + i + 2 * N), hn::LoadU(d, b + i + 2 * N)), d, res + i + 2 * N);
+        hn::StoreU(vec_op(hn::LoadU(d, a + i + 3 * N), hn::LoadU(d, b + i + 3 * N)), d, res + i + 3 * N);
+    }
+    for (; i + N <= size; i += N) {
+        hn::StoreU(vec_op(hn::LoadU(d, a + i), hn::LoadU(d, b + i)), d, res + i);
+    }
+    for (; i < size; i++) {
+        res[i] = scalar_op(a[i], b[i]);
+    }
+}
+
 template <typename T>
 static void s_where_impl(
     const unsigned char *cond, const int64_t *stridesCond,
@@ -2622,10 +2670,26 @@ void v_##name##_##type(const type *a, const type *b, type *res, int64_t size, co
     v_binary_impl(a, b, res, size, mask, [](type x, type y) { return func(x, y); }); \
 }
 
-IMPLEMENT_V_BINARY(add, double, +)
-IMPLEMENT_V_BINARY(sub, double, -)
-IMPLEMENT_V_BINARY(mul, double, *)
-IMPLEMENT_V_BINARY(div, double, /)
+void v_add_double(const double *a, const double *b, double *res, int64_t size, const uint8_t *mask) {
+    v_binary_hwy_impl(a, b, res, size, mask,
+                      [](auto va, auto vb) { return hn::Add(va, vb); },
+                      [](double x, double y) { return x + y; });
+}
+void v_sub_double(const double *a, const double *b, double *res, int64_t size, const uint8_t *mask) {
+    v_binary_hwy_impl(a, b, res, size, mask,
+                      [](auto va, auto vb) { return hn::Sub(va, vb); },
+                      [](double x, double y) { return x - y; });
+}
+void v_mul_double(const double *a, const double *b, double *res, int64_t size, const uint8_t *mask) {
+    v_binary_hwy_impl(a, b, res, size, mask,
+                      [](auto va, auto vb) { return hn::Mul(va, vb); },
+                      [](double x, double y) { return x * y; });
+}
+void v_div_double(const double *a, const double *b, double *res, int64_t size, const uint8_t *mask) {
+    v_binary_hwy_impl(a, b, res, size, mask,
+                      [](auto va, auto vb) { return hn::Div(va, vb); },
+                      [](double x, double y) { return x / y; });
+}
 
 void v_sin_double(const double *src, double *res, int64_t size, const uint8_t *mask) {
     v_unary_simd_impl(src, res, size, mask, [](double x) { return std::sin(x); }, simd_sin_double);
@@ -5111,19 +5175,27 @@ void s_div_complex(const cpx_t *a, const int64_t *stridesA,
 // ============================================================================
 
 void v_add_float(const float *a, const float *b, float *res, int64_t size, const uint8_t *mask) {
-    v_binary_impl(a, b, res, size, mask, [](float x, float y) { return x + y; });
+    v_binary_hwy_impl(a, b, res, size, mask,
+                      [](auto va, auto vb) { return hn::Add(va, vb); },
+                      [](float x, float y) { return x + y; });
 }
 
 void v_sub_float(const float *a, const float *b, float *res, int64_t size, const uint8_t *mask) {
-    v_binary_impl(a, b, res, size, mask, [](float x, float y) { return x - y; });
+    v_binary_hwy_impl(a, b, res, size, mask,
+                      [](auto va, auto vb) { return hn::Sub(va, vb); },
+                      [](float x, float y) { return x - y; });
 }
 
 void v_mul_float(const float *a, const float *b, float *res, int64_t size, const uint8_t *mask) {
-    v_binary_impl(a, b, res, size, mask, [](float x, float y) { return x * y; });
+    v_binary_hwy_impl(a, b, res, size, mask,
+                      [](auto va, auto vb) { return hn::Mul(va, vb); },
+                      [](float x, float y) { return x * y; });
 }
 
 void v_div_float(const float *a, const float *b, float *res, int64_t size, const uint8_t *mask) {
-    v_binary_impl(a, b, res, size, mask, [](float x, float y) { return x / y; });
+    v_binary_hwy_impl(a, b, res, size, mask,
+                      [](auto va, auto vb) { return hn::Div(va, vb); },
+                      [](float x, float y) { return x / y; });
 }
 
 void v_sin_float(const float *src, float *res, int64_t size, const uint8_t *mask) {
@@ -6400,7 +6472,7 @@ static void fill_secure_bytes_win(void *dest, size_t size) {
 static void fill_secure_bytes(void *dest, size_t size) {
 #ifdef _WIN32
     fill_secure_bytes_win(dest, size);
-#elif defined(__wasi__)
+#elif defined(__wasi__) || defined(__APPLE__) || defined(__ANDROID__)
     arc4random_buf(dest, size);
 #else
     size_t bytes_read = 0;
@@ -7747,7 +7819,15 @@ static inline cpx_f_t cpx_f_from_cpx(cpx_t v) { return (cpx_f_t){(float)v.r, (fl
 
 template <typename Ta, typename Tb, typename Tr, typename Lambda>
 static inline void v_dispatch_add(const Ta *a, const Tb *b, Tr *res, int64_t size, const uint8_t *mask, [[maybe_unused]] Lambda fn) {
-    v_binary_impl(a, b, res, size, mask, fn);
+    if constexpr (std::is_same<Ta, Tb>::value && std::is_same<Ta, Tr>::value &&
+                  (std::is_same<Ta, double>::value || std::is_same<Ta, float>::value ||
+                   std::is_same<Ta, int64_t>::value || std::is_same<Ta, int32_t>::value ||
+                   std::is_same<Ta, int16_t>::value || std::is_same<Ta, uint8_t>::value)) {
+        v_binary_hwy_impl(a, b, res, size, mask,
+                          [](auto va, auto vb) { return hn::Add(va, vb); }, fn);
+    } else {
+        v_binary_impl(a, b, res, size, mask, fn);
+    }
 }
 template <typename Lambda>
 static inline void v_dispatch_add(const cpx_t *a, const cpx_t *b, cpx_t *res, int64_t size, const uint8_t *mask, [[maybe_unused]] Lambda fn) {
@@ -7760,7 +7840,15 @@ static inline void v_dispatch_add(const cpx_f_t *a, const cpx_f_t *b, cpx_f_t *r
 
 template <typename Ta, typename Tb, typename Tr, typename Lambda>
 static inline void v_dispatch_sub(const Ta *a, const Tb *b, Tr *res, int64_t size, const uint8_t *mask, [[maybe_unused]] Lambda fn) {
-    v_binary_impl(a, b, res, size, mask, fn);
+    if constexpr (std::is_same<Ta, Tb>::value && std::is_same<Ta, Tr>::value &&
+                  (std::is_same<Ta, double>::value || std::is_same<Ta, float>::value ||
+                   std::is_same<Ta, int64_t>::value || std::is_same<Ta, int32_t>::value ||
+                   std::is_same<Ta, int16_t>::value || std::is_same<Ta, uint8_t>::value)) {
+        v_binary_hwy_impl(a, b, res, size, mask,
+                          [](auto va, auto vb) { return hn::Sub(va, vb); }, fn);
+    } else {
+        v_binary_impl(a, b, res, size, mask, fn);
+    }
 }
 template <typename Lambda>
 static inline void v_dispatch_sub(const cpx_t *a, const cpx_t *b, cpx_t *res, int64_t size, const uint8_t *mask, [[maybe_unused]] Lambda fn) {
@@ -7773,7 +7861,14 @@ static inline void v_dispatch_sub(const cpx_f_t *a, const cpx_f_t *b, cpx_f_t *r
 
 template <typename Ta, typename Tb, typename Tr, typename Lambda>
 static inline void v_dispatch_mul(const Ta *a, const Tb *b, Tr *res, int64_t size, const uint8_t *mask, [[maybe_unused]] Lambda fn) {
-    v_binary_impl(a, b, res, size, mask, fn);
+    if constexpr (std::is_same<Ta, Tb>::value && std::is_same<Ta, Tr>::value &&
+                  (std::is_same<Ta, double>::value || std::is_same<Ta, float>::value ||
+                   std::is_same<Ta, int32_t>::value || std::is_same<Ta, int16_t>::value)) {
+        v_binary_hwy_impl(a, b, res, size, mask,
+                          [](auto va, auto vb) { return hn::Mul(va, vb); }, fn);
+    } else {
+        v_binary_impl(a, b, res, size, mask, fn);
+    }
 }
 template <typename Lambda>
 static inline void v_dispatch_mul(const cpx_t *a, const cpx_t *b, cpx_t *res, int64_t size, const uint8_t *mask, [[maybe_unused]] Lambda fn) {
@@ -7786,7 +7881,13 @@ static inline void v_dispatch_mul(const cpx_f_t *a, const cpx_f_t *b, cpx_f_t *r
 
 template <typename Ta, typename Tb, typename Tr, typename Lambda>
 static inline void v_dispatch_div(const Ta *a, const Tb *b, Tr *res, int64_t size, const uint8_t *mask, [[maybe_unused]] Lambda fn) {
-    v_binary_impl(a, b, res, size, mask, fn);
+    if constexpr (std::is_same<Ta, Tb>::value && std::is_same<Ta, Tr>::value &&
+                  (std::is_same<Ta, double>::value || std::is_same<Ta, float>::value)) {
+        v_binary_hwy_impl(a, b, res, size, mask,
+                          [](auto va, auto vb) { return hn::Div(va, vb); }, fn);
+    } else {
+        v_binary_impl(a, b, res, size, mask, fn);
+    }
 }
 template <typename Lambda>
 static inline void v_dispatch_div(const cpx_t *a, const cpx_t *b, cpx_t *res, int64_t size, const uint8_t *mask, [[maybe_unused]] Lambda fn) {
