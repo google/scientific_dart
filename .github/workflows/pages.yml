@@ -23,7 +23,9 @@ on:
       - '.github/workflows/pages.yml'
       - 'pkgs/notebook/**'
       - 'pkgs/code_editor/**'
+      - 'pkgs/ndarray/web/ndarray_wasm_loader.mjs'
       - 'tool/build_wasm.dart'
+      - 'tool/check_native_symbols.dart'
   workflow_dispatch:
 
 permissions: {}

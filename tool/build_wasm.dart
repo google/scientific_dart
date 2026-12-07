@@ -25,7 +25,7 @@
 ///   `libc++abi`, and `libclang_rt.builtins.a`.
 /// * A host C compiler (`cc`/`gcc`/`clang`, or `CC` env var) for building
 ///   OpenBLAS's host-side `getarch` helper tools.
-/// * `node` >= 20 with the `node:wasi` module.
+/// * `node` >= 22 with the `node:wasi` module (WasmGC enabled by default).
 /// * `make` and `tar` (OpenBLAS build and archive extraction).
 /// * A Dart SDK whose `dart compile wasm` accepts
 ///   `--extra-compiler-option=--enable-experimental-ffi`.
@@ -66,6 +66,11 @@ import 'dart:typed_data';
 
 import 'package:args/args.dart';
 import 'package:crypto/crypto.dart';
+import 'package:ndarray/src/hook_helpers/hashes.dart' as ndarray_hashes;
+import 'package:openblas/src/hook_helpers/hashes.dart' as openblas_hashes;
+import 'package:pocketfft/src/hook_helpers/hashes.dart' as pocketfft_hashes;
+
+import 'check_native_symbols.dart' show extractWasmDeclaredNativeSymbols;
 
 /// Host-only test files (relative to workspace root) that inspect the host
 /// filesystem, spawn host processes, or test `package:hooks` and therefore are
@@ -1386,8 +1391,28 @@ final class _WasmWorkspaceBuilder {
 
   File _writeGeneratedCpuCheckSource() {
     final file = File('${buildDir.path}/cpu_check.c');
-    const content = '''
+    final ndarraySourceHash = ndarray_hashes.computeNativeSourceHash(
+      repoRoot.uri.resolve('pkgs/ndarray/'),
+    );
+    final openblasSourceHash = openblas_hashes.computeNativeSourceHash(
+      repoRoot.uri.resolve('pkgs/openblas/'),
+    );
+    final pocketfftSourceHash = pocketfft_hashes.computeNativeSourceHash(
+      repoRoot.uri.resolve('pkgs/pocketfft/'),
+    );
+    final content =
+        '''
 #include <stdint.h>
+
+static const char scientific_dart_wasm_source_hash_markers[] =
+    "${ndarray_hashes.sourceHashMarkerPrefix}$ndarraySourceHash\\0"
+    "${openblas_hashes.sourceHashMarkerPrefix}$openblasSourceHash\\0"
+    "${pocketfft_hashes.sourceHashMarkerPrefix}$pocketfftSourceHash\\0";
+
+__attribute__((used, visibility("default")))
+const char* scientific_dart_wasm_source_hashes(void) {
+  return scientific_dart_wasm_source_hash_markers;
+}
 
 int64_t ndarray_x86_cpu_features(void) {
   return 0x3F;
@@ -1724,7 +1749,13 @@ int __cxa_thread_atexit(void (*dtor)(void *), void *obj, void *dso_symbol) {
       openBlasArchiveFile,
     ]);
 
-    const allocatorSymbols = {'malloc', 'calloc', 'realloc', 'free'};
+    const allocatorSymbols = {
+      'malloc',
+      'calloc',
+      'realloc',
+      'free',
+      'scientific_dart_wasm_source_hashes',
+    };
     final exportedSymbols = <String>{...allocatorSymbols};
     final missingSymbols = <String>[];
     for (final symbol in requestedSymbols) {
@@ -1874,61 +1905,8 @@ int __cxa_thread_atexit(void (*dtor)(void *), void *obj, void *dso_symbol) {
         : changes.join('; ');
   }
 
-  Set<String> _scanFfiNativeSymbols() {
-    final symbols = <String>{'malloc', 'calloc', 'realloc', 'free'};
-
-    final bindingPaths = <({String path, bool Function(String) filter})>[
-      (path: 'pkgs/ndarray/lib/src/ndarray_bindings.dart', filter: (_) => true),
-      (
-        path: 'pkgs/ndarray/lib/src/ndarray_extensions_bindings.dart',
-        filter: (_) => true,
-      ),
-      (
-        path: 'pkgs/ndarray/lib/src/operations/custom_checks.dart',
-        filter: (_) => true,
-      ),
-      (path: 'pkgs/ndarray/lib/src/cpu_check.dart', filter: (_) => true),
-      (
-        path: 'pkgs/openblas/lib/src/openblas_bindings.dart',
-        filter: (_) => true,
-      ),
-      (
-        path: 'pkgs/openblas/lib/src/openblas_extensions.dart',
-        filter: (_) => true,
-      ),
-      (
-        path: 'pkgs/openblas/lib/src/openblas_extensions_bindings.dart',
-        filter: (_) => true,
-      ),
-      (
-        path: 'pkgs/pocketfft/lib/src/pocketfft_bindings.dart',
-        filter: (s) =>
-            s.startsWith('kiss_fft') ||
-            s == 'malloc' ||
-            s == 'calloc' ||
-            s == 'realloc' ||
-            s == 'free',
-      ),
-    ];
-
-    final pattern = RegExp(
-      r'''@(?:ffi\.)?Native\b[\s\S]*?(?:symbol:\s*['"]([^'"]+)['"][\s\S]*?)?\)\s*external\s+.+?\s+([a-zA-Z0-9_]+)\s*\(''',
-    );
-
-    for (final entry in bindingPaths) {
-      final file = File('${repoRoot.path}/${entry.path}');
-      if (!file.existsSync()) continue;
-      final content = file.readAsStringSync();
-      for (final match in pattern.allMatches(content)) {
-        final symbol = match.group(1) ?? match.group(2)!;
-        if (entry.filter(symbol)) {
-          symbols.add(symbol);
-        }
-      }
-    }
-
-    return symbols;
-  }
+  Set<String> _scanFfiNativeSymbols() =>
+      extractWasmDeclaredNativeSymbols(repoRoot.uri);
 
   Future<Set<String>> _collectDefinedSymbols(List<File> inputs) async {
     final result = await _run(_llvmNmBin, [
@@ -1970,13 +1948,12 @@ int __cxa_thread_atexit(void (*dtor)(void *), void *obj, void *dso_symbol) {
     }
   }
 
-  // TODO(sigurdm): This `package:ffi` overlay exists only because the
-  // published package's `allocation.dart`, `utf8.dart`, and `utf16.dart` call
+  // NOTE: This `package:ffi` overlay exists because the published `package:ffi`
+  // intentionally remains native-only (dart-lang/native#3812) and calls
   // `Platform.isWindows` and `Pointer.asTypedList`, neither of which dart2wasm
-  // supports. The plan is to upstream the
-  // `bool.fromEnvironment('dart.tool.dart2wasm')` conditionals used in the
-  // overlay sources below to `package:ffi` and then delete this overlay
-  // together with `_expectedFfiPackageVersion`.
+  // supports. Keep this overlay (and `_expectedFfiPackageVersion`) until Dart
+  // ships a dedicated Wasm interop path (dart-lang/sdk#55856,
+  // dart-lang/native#325).
 
   /// Generates a Wasm-compatible overlay of `package:ffi` in
   /// `.dart_tool/wasm_build/wasm_ffi_pkg` and writes
@@ -2753,57 +2730,13 @@ const wasi = new WASI({
   },
 });
 
+const loaderUrl = pathToFileURL(
+  path.join(repoRoot, 'pkgs', 'ndarray', 'web', 'ndarray_wasm_loader.mjs'),
+).href;
+const { instantiateDartWasmApp } = await import(loaderUrl);
+
 const nativeWasmPath = path.join(__dirname, 'native_math.wasm');
 const nativeBytes = fs.readFileSync(nativeWasmPath);
-const nativeModule = new WebAssembly.Module(nativeBytes);
-const nativeInstance = new WebAssembly.Instance(nativeModule, {
-  wasi_snapshot_preview1: wasi.wasiImport,
-});
-
-if (typeof nativeInstance.exports._initialize === 'function') {
-  wasi.initialize(nativeInstance);
-}
-
-const nativeExports = nativeInstance.exports;
-
-const ffiNamespace = new Proxy(nativeExports, {
-  get(target, prop) {
-    if (prop in target) {
-      return target[prop];
-    }
-    throw new LinkError(
-      `Unresolved @ffi.Native symbol imported by dart2wasm: ffi.${String(prop)}`,
-    );
-  },
-});
-
-const additionalImports = new Proxy(
-  {
-    ffi: ffiNamespace,
-    'package:ndarray/ndarray': ffiNamespace,
-    'package:ndarray/ndarray_cpu_check': ffiNamespace,
-    'package:pocketfft/pocketfft': ffiNamespace,
-    'package:openblas/openblas': ffiNamespace,
-    'package:openblas/openblas_extensions': ffiNamespace,
-    memory: {
-      memory: nativeExports.memory,
-      malloc: nativeExports.malloc,
-      calloc: nativeExports.calloc,
-      realloc: nativeExports.realloc,
-      free: nativeExports.free,
-    },
-    wasi_snapshot_preview1: wasi.wasiImport,
-  },
-  {
-    get(target, namespace) {
-      if (namespace in target) {
-        return target[namespace];
-      }
-      return ffiNamespace;
-    },
-  },
-);
-
 const dartMjsUrl = pathToFileURL(path.resolve(dartMjsPath)).href;
 const dartSupport = await import(dartMjsUrl);
 const dartBytes = fs.readFileSync(path.resolve(dartWasmPath));
@@ -2845,9 +2778,13 @@ process.on('beforeExit', () => {
   }
 });
 
-const compiledApp = await dartSupport.compile(dartBytes);
-const dartInstance = await compiledApp.instantiate(additionalImports);
-dartInstance.invokeMain(...testArgs);
+await instantiateDartWasmApp({
+  nativeMath: nativeBytes,
+  dartWasm: dartBytes,
+  dartSupport,
+  wasi,
+  args: testArgs,
+});
 ''';
 
 /// One C/C++ source compiled to `objs/<objectName>` with [flags].

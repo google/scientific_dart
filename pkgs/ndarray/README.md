@@ -399,6 +399,7 @@ For deep dives into architecture and usage patterns, see the guides in [`doc/`](
 - **[NumPy to NDArray Quickstart Guide](doc/numpy_quickstart.md)**: Side-by-side translation table and idiomatic patterns for Python/NumPy users.
 - **[Shape & Stride Design Choices](doc/design_choice_shape_strides.md)**: How N-dimensional slicing, strides, and memory order are implemented.
 - **[Threading & Parallelism Guide](doc/threading.md)**: Multi-threaded OpenBLAS configuration and Dart Isolate concurrency (`SendableNDArray`).
+- **[Web & WebAssembly (`dart2wasm`) Guide](doc/wasm.md)**: Running `package:ndarray` on Wasm32 (browser, Web Workers, and Node WASI) with `native_math.wasm` and `ndarray_wasm_loader.mjs`.
 
 ---
 
