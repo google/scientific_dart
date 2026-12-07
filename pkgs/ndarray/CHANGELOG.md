@@ -1,5 +1,9 @@
 ## 0.4.0-wip
 
+- **In-Memory `.npy`/`.npz` Serialization & `dart2wasm` Interop**:
+  - Added `saveBytes`, `loadBytes`, `savezBytes`, and `loadzBytes` in `package:ndarray` for browser- and memory-friendly NumPy `.npy`/`.npz` serialization over `Uint8List` (with native `miniz` heap/memory ZIP support for uncompressed and compressed `.npz` archives).
+  - Accelerated `dart2wasm` bulk byte transfers (`fromBytes`, `toBytes`, `fromTypedData`, `toTypedData`, and in-memory `.npy`/`.npz` I/O) with 8-byte `Uint64` copy loops in `wasm_pointer_lists.dart`.
+  - Normalized native `malloc`/`calloc` `ArgumentError` failures in `NDArray.create` to `OutOfMemoryError` across VM and `wasm32`.
 - **Performance (`setNumThreads`, Divide-and-Conquer SVD, & SIMD Binary Arithmetic)**:
   - Fixed `setNumThreads` so calling it before allocating the first `NDArray` is no longer overwritten back to 1 thread by one-time OpenBLAS initialization.
   - Switched `svd` and `svdValues` from QR-iteration `LAPACKE_*gesvd` to divide-and-conquer `LAPACKE_*gesdd`, eliminated redundant per-slice zero-initialized temporaries and copy-backs, and used direct column-major transposed calls for real `svd` and all `svdValues` to avoid LAPACKE row/column transposes.
