@@ -34,6 +34,7 @@ The repository is organized as a Dart workspace configured under [`pubspec.yaml`
 - **[`pkgs/code_editor`](pkgs/code_editor)** *(experimental)*: Multi-backend code editor component supporting syntax highlighting and interactive evaluation for the notebook environment.
 - **[`pkgs/guitar_tuner`](pkgs/guitar_tuner)** *(experimental)*: Real-time CLI guitar tuner demonstrating live audio capture (ALSA) and spectral pitch detection using `ndarray`.
 - **[`pkgs/ndarray_transformer`](pkgs/ndarray_transformer)** *(experimental)*: Pure-Dart BERT / `all-MiniLM-L6-v2` transformer embedding and semantic search showcase loading Hugging Face `.safetensors` weights directly into `NDArray<Float32>`.
+- **[`examples/flutter_semantic_search`](examples/flutter_semantic_search)** *(experimental showcase)*: Flutter semantic search app (verified on Linux x64 and Chrome WebAssembly; macOS/Windows/Android/iOS runner scaffolding included) running `all-MiniLM-L6-v2` (`.safetensors`) on `package:ndarray` (OpenBLAS + Google Highway SIMD) with a field-notebook UI, live 2D LAPACK SVD PCA map, and pairwise cosine similarity matrix ([README](examples/flutter_semantic_search/README.md) · [demo GIF](examples/flutter_semantic_search/doc/demo.gif)).
 
 ---
 
