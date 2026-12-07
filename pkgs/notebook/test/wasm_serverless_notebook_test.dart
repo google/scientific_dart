@@ -54,6 +54,40 @@ String? _findChromeExecutable() {
 }
 
 void main() {
+  group('WasmNotebookBuilder.parseDartSdkGitRef', () {
+    test('extracts commit SHA from main-channel -edge.<sha> output', () {
+      const sha = '0123456789abcdef0123456789abcdef01234567';
+      expect(
+        WasmNotebookBuilder.parseDartSdkGitRef(
+          'Dart SDK version: 3.14.0-edge.$sha (main) (Mon Nov 30 08:00:00 2026 +0000) on "linux_x64"',
+        ),
+        sha,
+      );
+    });
+
+    test('extracts version tag from stable and dev SDK outputs', () {
+      expect(
+        WasmNotebookBuilder.parseDartSdkGitRef(
+          'Dart SDK version: 3.13.5 (stable) (Tue Sep 29 01:00:52 2026 -0700) on "linux_x64"',
+        ),
+        '3.13.5',
+      );
+      expect(
+        WasmNotebookBuilder.parseDartSdkGitRef(
+          'Dart SDK version: 3.14.0-142.0.dev (dev) (Mon Nov 23 12:00:00 2026 -0800) on "linux_x64"',
+        ),
+        '3.14.0-142.0.dev',
+      );
+    });
+
+    test('throws StateError on unrecognizable output', () {
+      expect(
+        () => WasmNotebookBuilder.parseDartSdkGitRef('unknown sdk'),
+        throwsStateError,
+      );
+    });
+  });
+
   group('WasmCellBundler unit tests', () {
     test(
       'bundles single-variable declaration and trailing expression across cells',
