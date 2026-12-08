@@ -462,6 +462,95 @@ void main() {
         expect(keys.length, equals(4));
       },
     );
+
+    test(
+      'mobile x64 defaults to baseline SSE4.2 without AVX2/FMA/F16C while desktop keeps AVX2',
+      () {
+        const opts = BuildOptions(buildMode: BuildModeEnum.source);
+        expect(
+          opts.effectiveX86Flags(isMSVC: false, targetOS: OS.linux),
+          equals(const ['-mavx2', '-mfma', '-mf16c']),
+        );
+        expect(
+          opts.effectiveX86Flags(isMSVC: false, targetOS: OS.macOS),
+          equals(const ['-mavx2', '-mfma', '-mf16c']),
+        );
+        expect(
+          opts.effectiveX86Flags(isMSVC: true, targetOS: OS.windows),
+          equals(const ['/arch:AVX2']),
+        );
+        expect(
+          opts.effectiveX86Flags(isMSVC: false, targetOS: OS.android),
+          equals(const ['-msse4.2']),
+        );
+        expect(
+          opts.effectiveX86Flags(isMSVC: false, targetOS: OS.iOS),
+          equals(const ['-msse4.2']),
+        );
+      },
+    );
+
+    test(
+      'ndarrayArtifactName separates iOS device and simulator slices and validates iosSdk',
+      () {
+        expect(
+          ndarray_hashes.ndarrayArtifactName(OS.linux, Architecture.x64),
+          equals('ndarray-linux-x64.so'),
+        );
+        expect(
+          ndarray_hashes.ndarrayArtifactName(OS.android, Architecture.arm64),
+          equals('ndarray-android-arm64.so'),
+        );
+        expect(
+          ndarray_hashes.ndarrayArtifactName(OS.android, Architecture.x64),
+          equals('ndarray-android-x64.so'),
+        );
+        expect(
+          ndarray_hashes.ndarrayArtifactName(
+            OS.iOS,
+            Architecture.arm64,
+            iosSdk: IOSSdk.iPhoneOS,
+          ),
+          equals('ndarray-ios-iphoneos-arm64.dylib'),
+        );
+        expect(
+          ndarray_hashes.ndarrayArtifactName(
+            OS.iOS,
+            Architecture.arm64,
+            iosSdk: IOSSdk.iPhoneSimulator,
+          ),
+          equals('ndarray-ios-iphonesimulator-arm64.dylib'),
+        );
+        expect(
+          ndarray_hashes.ndarrayArtifactName(
+            OS.iOS,
+            Architecture.x64,
+            iosSdk: IOSSdk.iPhoneSimulator,
+          ),
+          equals('ndarray-ios-iphonesimulator-x64.dylib'),
+        );
+        expect(
+          () => ndarray_hashes.ndarrayArtifactName(OS.iOS, Architecture.arm64),
+          throwsArgumentError,
+        );
+        expect(
+          () => ndarray_hashes.ndarrayArtifactName(
+            OS.android,
+            Architecture.arm64,
+            iosSdk: IOSSdk.iPhoneOS,
+          ),
+          throwsArgumentError,
+        );
+        expect(
+          ndarray_hashes.fileHashes.containsKey((
+            OS.linux,
+            Architecture.x64,
+            null,
+          )),
+          isTrue,
+        );
+      },
+    );
   });
 
   group('M7: Baseline x86_64 CPU Feature Guard (ensureCpuSupported)', () {
@@ -659,6 +748,47 @@ void main() {
           contains('NDARRAY_X86_FLAGS'),
           reason:
               'dart.yml must exercise baseline scalar x86-64 builds via NDARRAY_X86_FLAGS',
+        );
+
+        final wasmIndex = workflowContent.indexOf('wasm-test:');
+        expect(
+          wasmIndex,
+          greaterThanOrEqualTo(0),
+          reason: 'dart.yml must define a wasm-test job',
+        );
+        final nextJobMatch = RegExp(r'^  [\w-]+:\s*$', multiLine: true)
+            .firstMatch(
+              workflowContent.substring(wasmIndex + 'wasm-test:'.length),
+            );
+        final wasmJobSection = nextJobMatch == null
+            ? workflowContent.substring(wasmIndex)
+            : workflowContent.substring(
+                wasmIndex,
+                wasmIndex + 'wasm-test:'.length + nextJobMatch.start,
+              );
+        expect(
+          wasmJobSection,
+          isNot(contains('continue-on-error: true')),
+          reason:
+              'wasm-test job in dart.yml must not suppress failures with continue-on-error: true',
+        );
+        expect(
+          wasmJobSection,
+          contains('tool/build_wasm.dart --test-all'),
+          reason:
+              'wasm-test job in dart.yml must run tool/build_wasm.dart --test-all',
+        );
+
+        final pagesWorkflowFile = File(
+          '${repoRoot.path}/.github/workflows/pages.yml',
+        );
+        expect(pagesWorkflowFile.existsSync(), isTrue);
+        final pagesContent = pagesWorkflowFile.readAsStringSync();
+        expect(
+          pagesContent,
+          isNot(contains('apt.llvm.org')),
+          reason:
+              'pages.yml must rely on the pinned wasi-sdk provisioned by tool/build_wasm.dart rather than unpinned apt.llvm.org snapshots',
         );
       },
     );
@@ -919,6 +1049,46 @@ void main() {
         );
 
         expect(selected, equals('cl'));
+      },
+    );
+  });
+
+  group('Mobile Flutter CI Workflow & Verification Harness', () {
+    test(
+      'mobile.yml pins all actions to 40-char commit SHAs and exercises Android 16 KB emulator + iOS Simulator',
+      () {
+        final mobileWorkflow = File(
+          '${repoRoot.path}/.github/workflows/mobile.yml',
+        );
+        expect(mobileWorkflow.existsSync(), isTrue);
+        final content = mobileWorkflow.readAsStringSync();
+
+        expect(content, contains('google_apis_ps16k'));
+        expect(content, contains('--expect-16kb-pages'));
+        expect(content, contains('--platform android'));
+        expect(content, contains('--platform ios'));
+
+        final usesLines = content
+            .split('\n')
+            .map((l) => l.trim())
+            .where((l) => l.startsWith('uses:') || l.startsWith('- uses:'))
+            .toList();
+        expect(usesLines, isNotEmpty);
+        final shaPinnedPattern = RegExp(
+          r'^(?:-\s+)?uses:\s+[\w.-]+/[\w./-]+@[0-9a-f]{40}(?:\s+#.*)?$',
+        );
+        for (final line in usesLines) {
+          expect(
+            shaPinnedPattern.hasMatch(line),
+            isTrue,
+            reason: 'Expected 40-char SHA-pinned action in mobile.yml: $line',
+          );
+        }
+
+        final verifyScript = File(
+          '${repoRoot.path}/tool/verify_mobile_flutter.dart',
+        );
+        expect(verifyScript.existsSync(), isTrue);
       },
     );
   });

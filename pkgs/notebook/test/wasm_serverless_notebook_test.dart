@@ -54,6 +54,40 @@ String? _findChromeExecutable() {
 }
 
 void main() {
+  group('WasmNotebookBuilder.parseDartSdkGitRef', () {
+    test('extracts commit SHA from main-channel -edge.<sha> output', () {
+      const sha = '0123456789abcdef0123456789abcdef01234567';
+      expect(
+        WasmNotebookBuilder.parseDartSdkGitRef(
+          'Dart SDK version: 3.14.0-edge.$sha (main) (Mon Nov 30 08:00:00 2026 +0000) on "linux_x64"',
+        ),
+        sha,
+      );
+    });
+
+    test('extracts version tag from stable and dev SDK outputs', () {
+      expect(
+        WasmNotebookBuilder.parseDartSdkGitRef(
+          'Dart SDK version: 3.13.5 (stable) (Tue Sep 29 01:00:52 2026 -0700) on "linux_x64"',
+        ),
+        '3.13.5',
+      );
+      expect(
+        WasmNotebookBuilder.parseDartSdkGitRef(
+          'Dart SDK version: 3.14.0-142.0.dev (dev) (Mon Nov 23 12:00:00 2026 -0800) on "linux_x64"',
+        ),
+        '3.14.0-142.0.dev',
+      );
+    });
+
+    test('throws StateError on unrecognizable output', () {
+      expect(
+        () => WasmNotebookBuilder.parseDartSdkGitRef('unknown sdk'),
+        throwsStateError,
+      );
+    });
+  });
+
   group('WasmCellBundler unit tests', () {
     test(
       'bundles single-variable declaration and trailing expression across cells',
@@ -654,6 +688,237 @@ p.x * 2''');
         }
       },
       timeout: const Timeout(Duration(minutes: 3)),
+    );
+
+    test(
+      'standalone browser consumer loads native_math.wasm via ndarray_wasm_loader.mjs and runs matmul, FFT, and in-memory .npy/.npz byte IO',
+      () async {
+        final consumerDir = Directory.systemTemp.createTempSync(
+          'ndarray_wasm_consumer_',
+        );
+        HttpServer? consumerServer;
+        try {
+          final consumerDart = File(p.join(consumerDir.path, 'consumer.dart'));
+          consumerDart.writeAsStringSync(r'''
+import 'dart:convert';
+import 'dart:js_interop';
+import 'dart:typed_data';
+
+import 'package:ndarray/ndarray.dart';
+
+@JS('__reportConsumerResult')
+external set _reportConsumerResult(JSString value);
+
+void main() {
+  try {
+    NDArray.scope(() {
+      final a = NDArray.fromList([1.0, 2.0, 3.0, 4.0], [2, 2], DType.float64);
+      final b = NDArray.fromList([5.0, 6.0, 7.0, 8.0], [2, 2], DType.float64);
+      final prod = matmul(a, b);
+      final prodValues = prod.toTypedData().toList();
+
+      final fftOut = rfft(
+        NDArray.fromList([1.0, 0.0, -1.0, 0.0], [4], DType.float64),
+      );
+      final fftMag1 = fftOut[[1]].scalar.abs;
+
+      final Uint8List npyBytes = saveBytes(prod);
+      final restoredNpy = loadBytes(npyBytes) as NDArray<Float64>;
+      final npyMatch = restoredNpy.toTypedData().toList();
+
+      final Uint8List npzBytes = savezBytes(
+        {'prod': prod, 'a': a},
+        compressed: true,
+      );
+      final archive = loadzBytes(npzBytes);
+      final npzProd = (archive['prod']! as NDArray<Float64>)
+          .toTypedData()
+          .toList();
+      final npzA = (archive['a']! as NDArray<Float64>).toTypedData().toList();
+
+      var zeroCopyUnsupported = false;
+      try {
+        prod.asTypedDataView();
+      } on UnsupportedError {
+        zeroCopyUnsupported = true;
+      }
+
+      var oomNormalized = false;
+      try {
+        // 512M float64 = 4 GiB: valid shape, rejected by the wasm32 2 GiB
+        // allocation guard (`maxWasm32AllocationBytes`) as OutOfMemoryError.
+        NDArray.create([1 << 29], DType.float64);
+      } on OutOfMemoryError {
+        oomNormalized = true;
+      }
+
+      _reportConsumerResult = jsonEncode({
+        'prod': prodValues,
+        'fftMag1': fftMag1,
+        'npyMatch': npyMatch,
+        'npzProd': npzProd,
+        'npzA': npzA,
+        'zeroCopyUnsupported': zeroCopyUnsupported,
+        'oomNormalized': oomNormalized,
+      }).toJS;
+    });
+  } catch (e, st) {
+    _reportConsumerResult = jsonEncode({'dartError': '$e\n$st'}).toJS;
+  }
+}
+''');
+
+          final wasmPkgConfig = p.join(
+            repoRoot,
+            '.dart_tool',
+            'wasm_build',
+            'wasm_package_config.json',
+          );
+          final consumerWasm = p.join(consumerDir.path, 'consumer.wasm');
+          final compileRes = await Process.run(Platform.resolvedExecutable, [
+            'compile',
+            'wasm',
+            '--packages=$wasmPkgConfig',
+            '--extra-compiler-option=--enable-experimental-ffi',
+            '-O1',
+            '--no-source-maps',
+            consumerDart.path,
+            '-o',
+            consumerWasm,
+          ], workingDirectory: repoRoot);
+          expect(
+            compileRes.exitCode,
+            0,
+            reason:
+                'dart compile wasm failed:\n${compileRes.stdout}\n${compileRes.stderr}',
+          );
+
+          File(
+            p.join(repoRoot, '.dart_tool', 'wasm_build', 'native_math.wasm'),
+          ).copySync(p.join(consumerDir.path, 'native_math.wasm'));
+          File(
+            p.join(
+              repoRoot,
+              'pkgs',
+              'ndarray',
+              'web',
+              'ndarray_wasm_loader.mjs',
+            ),
+          ).copySync(p.join(consumerDir.path, 'ndarray_wasm_loader.mjs'));
+
+          File(p.join(consumerDir.path, 'index.html')).writeAsStringSync('''
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>NDArray Wasm Consumer Smoke Test</title></head>
+<body>
+<script type="module">
+  import { instantiateDartWasmApp } from './ndarray_wasm_loader.mjs';
+  import * as dartSupport from './consumer.mjs';
+
+  window.__consumerDone = new Promise((resolve) => {
+    Object.defineProperty(window, '__reportConsumerResult', {
+      set(val) { resolve({ ok: true, data: JSON.parse(val) }); },
+      configurable: true,
+    });
+    instantiateDartWasmApp({
+      nativeMath: fetch('./native_math.wasm'),
+      dartWasm: fetch('./consumer.wasm'),
+      dartSupport,
+    }).catch((err) => resolve({ ok: false, error: String(err && err.stack ? err.stack : err) }));
+  });
+</script>
+</body>
+</html>
+''');
+
+          consumerServer = await HttpServer.bind(
+            InternetAddress.loopbackIPv4,
+            0,
+          );
+          consumerServer.listen((request) async {
+            if (request.uri.path == '/favicon.ico') {
+              request.response.statusCode = HttpStatus.noContent;
+              await request.response.close();
+              return;
+            }
+            final name = request.uri.path == '/'
+                ? 'index.html'
+                : request.uri.path.substring(1);
+            final file = File(p.join(consumerDir.path, name));
+            if (!file.existsSync()) {
+              request.response.statusCode = HttpStatus.notFound;
+              await request.response.close();
+              return;
+            }
+            final ext = p.extension(name).toLowerCase();
+            request.response.headers.set('content-type', switch (ext) {
+              '.wasm' => 'application/wasm',
+              '.mjs' || '.js' => 'text/javascript',
+              '.html' => 'text/html; charset=utf-8',
+              _ => 'application/octet-stream',
+            });
+            await request.response.addStream(file.openRead());
+            await request.response.close();
+          });
+
+          final chromePath = _findChromeExecutable();
+          if (chromePath == null) {
+            markTestSkipped('Chrome executable not found on this machine.');
+            return;
+          }
+          browser ??= await puppeteer.launch(
+            executablePath: chromePath,
+            headless: true,
+            args: ['--no-sandbox', '--disable-setuid-sandbox'],
+          );
+          final consumerPage = await browser!.newPage();
+          final consumerErrors = <String>[];
+          consumerPage.onError.listen((e) => consumerErrors.add('$e'));
+          consumerPage.onConsole.listen((msg) {
+            if (msg.type == ConsoleMessageType.error) {
+              consumerErrors.add('${msg.text}');
+            }
+          });
+
+          try {
+            await consumerPage.goto(
+              'http://127.0.0.1:${consumerServer.port}/',
+              wait: Until.load,
+            );
+            final outcome = await consumerPage.evaluate<Map<String, dynamic>>(
+              '() => window.__consumerDone',
+            );
+            expect(
+              outcome['ok'],
+              isTrue,
+              reason:
+                  'Browser consumer failed: ${outcome['error']}\nErrors: $consumerErrors',
+            );
+            final result = (outcome['data'] as Map).cast<String, dynamic>();
+            expect(
+              result['dartError'],
+              isNull,
+              reason: 'Dart consumer threw: ${result['dartError']}',
+            );
+            expect(consumerErrors, isEmpty);
+            expect(result['prod'], [19.0, 22.0, 43.0, 50.0]);
+            expect(result['fftMag1'], closeTo(2.0, 1e-12));
+            expect(result['npyMatch'], [19.0, 22.0, 43.0, 50.0]);
+            expect(result['npzProd'], [19.0, 22.0, 43.0, 50.0]);
+            expect(result['npzA'], [1.0, 2.0, 3.0, 4.0]);
+            expect(result['zeroCopyUnsupported'], isTrue);
+            expect(result['oomNormalized'], isTrue);
+          } finally {
+            await consumerPage.close();
+          }
+        } finally {
+          await consumerServer?.close(force: true);
+          if (consumerDir.existsSync()) {
+            consumerDir.deleteSync(recursive: true);
+          }
+        }
+      },
+      timeout: const Timeout(Duration(minutes: 2)),
     );
   });
 }

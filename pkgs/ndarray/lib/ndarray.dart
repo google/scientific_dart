@@ -15,7 +15,12 @@
 library;
 
 export 'src/ndarray.dart'
-    hide listEquals, ComplexList, BoolList, checkTotalSize;
+    hide
+        listEquals,
+        ComplexList,
+        BoolList,
+        checkTotalSize,
+        markOpenBlasThreadsInitialized;
 export 'src/float16_utils.dart';
 export 'src/operations.dart' hide divideUntyped;
 export 'src/nditer.dart';

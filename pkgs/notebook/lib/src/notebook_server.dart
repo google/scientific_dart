@@ -264,6 +264,19 @@ class NotebookServer {
             );
             if (await bundleFile.exists()) {
               targetFile = bundleFile;
+            } else if (relativePath == 'ndarray_wasm_loader.mjs') {
+              final loaderFile = File(
+                p.join(
+                  repoRoot,
+                  'pkgs',
+                  'ndarray',
+                  'web',
+                  'ndarray_wasm_loader.mjs',
+                ),
+              );
+              if (await loaderFile.exists()) {
+                targetFile = loaderFile;
+              }
             }
           }
         }
