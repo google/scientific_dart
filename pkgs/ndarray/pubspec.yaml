@@ -30,15 +30,17 @@ environment:
   sdk: ^3.10.0
 
 platforms:
+  android:
+  ios:
   linux:
   macos:
   windows:
 
 # Add regular dependencies here.
 dependencies:
-  openblas: ^0.1.0
+  openblas: ^0.1.1-wip
   ffi: ^2.2.0
-  pocketfft: ^0.2.0
+  pocketfft: ^0.2.1-wip
   hooks: '>=1.0.3 <3.0.0'
   code_assets: '>=1.0.0 <3.0.0'
   crypto: ^3.0.7

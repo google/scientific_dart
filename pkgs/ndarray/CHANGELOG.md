@@ -5,6 +5,8 @@
   - Accelerated `dart2wasm` bulk byte transfers (`fromBytes`, `toBytes`, `fromTypedData`, `toTypedData`, and in-memory `.npy`/`.npz` I/O) with 8-byte `Uint64` copy loops in `wasm_pointer_lists.dart`.
   - Normalized native `malloc`/`calloc` `ArgumentError` failures in `NDArray.create` to `OutOfMemoryError` across VM and `wasm32`.
   - Added shared browser/Worker/Node ES-module loader [`web/ndarray_wasm_loader.mjs`](web/ndarray_wasm_loader.mjs), WebAssembly documentation ([`doc/wasm.md`](doc/wasm.md)), and SLSA-attested `native_math-wasm32-wasi.wasm` release artifact generation with exported-symbol and embedded source-hash verification.
+- **Android & iOS Native Support**:
+  - Added Android (`arm64`, `x64`, NDK API >= 24, 16 KB page alignment) and iOS (`iphoneos-arm64`, `iphonesimulator-arm64`, `iphonesimulator-x64`, iOS >= 13.0) native build hook cross-compilation and 10-target prebuilt artifact support, and declared `android` and `ios` in `pubspec.yaml` `platforms:`.
 - **Performance (`setNumThreads`, Divide-and-Conquer SVD, & SIMD Binary Arithmetic)**:
   - Fixed `setNumThreads` so calling it before allocating the first `NDArray` is no longer overwritten back to 1 thread by one-time OpenBLAS initialization.
   - Switched `svd` and `svdValues` from QR-iteration `LAPACKE_*gesvd` to divide-and-conquer `LAPACKE_*gesdd`, eliminated redundant per-slice zero-initialized temporaries and copy-backs, and used direct column-major transposed calls for real `svd` and all `svdValues` to avoid LAPACKE row/column transposes.
