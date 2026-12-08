@@ -206,129 +206,10 @@
     }
 
     async _runCompiledCellModule(wasmBytes, mjsText) {
-      const nativeModule = await this.nativeMathModulePromise;
-      const utf8Decoder = new TextDecoder('utf-8');
-      let nativeMemory = null;
-      const getView = () => new DataView(nativeMemory.buffer);
-      const ENOSYS = 52;
-      const EBADF = 8;
-
-      const wasi = {
-        environ_sizes_get(countPtr, sizePtr) {
-          getView().setUint32(countPtr, 0, true);
-          getView().setUint32(sizePtr, 0, true);
-          return 0;
-        },
-        environ_get() {
-          return 0;
-        },
-        clock_time_get(id, precision, outPtr) {
-          getView().setBigUint64(
-            outPtr,
-            BigInt(Math.round(Date.now() * 1e6)),
-            true,
-          );
-          return 0;
-        },
-        random_get(ptr, len) {
-          const arr = new Uint8Array(nativeMemory.buffer, ptr, len);
-          if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-            crypto.getRandomValues(arr);
-          } else {
-            for (let i = 0; i < len; i++) {
-              arr[i] = (Math.random() * 256) | 0;
-            }
-          }
-          return 0;
-        },
-        fd_write(fd, iovsPtr, iovsLen, nwrittenPtr) {
-          let total = 0;
-          let text = '';
-          const v = getView();
-          for (let i = 0; i < iovsLen; i++) {
-            const ptr = v.getUint32(iovsPtr + i * 8, true);
-            const len = v.getUint32(iovsPtr + i * 8 + 4, true);
-            text += utf8Decoder.decode(
-              new Uint8Array(nativeMemory.buffer, ptr, len),
-            );
-            total += len;
-          }
-          if (text) {
-            console.debug(`[native_math fd${fd}]`, text);
-          }
-          v.setUint32(nwrittenPtr, total, true);
-          return 0;
-        },
-        proc_exit(code) {
-          throw new Error(`native_math proc_exit(${code})`);
-        },
-        fd_close() {
-          return EBADF;
-        },
-        fd_fdstat_get() {
-          return EBADF;
-        },
-        fd_fdstat_set_flags() {
-          return EBADF;
-        },
-        fd_pread() {
-          return EBADF;
-        },
-        fd_prestat_get() {
-          return EBADF;
-        },
-        fd_prestat_dir_name() {
-          return EBADF;
-        },
-        fd_read() {
-          return EBADF;
-        },
-        fd_seek() {
-          return EBADF;
-        },
-        path_create_directory() {
-          return ENOSYS;
-        },
-        path_filestat_get() {
-          return ENOSYS;
-        },
-        path_open() {
-          return ENOSYS;
-        },
-      };
-
-      const nativeInstance = await WebAssembly.instantiate(nativeModule, {
-        wasi_snapshot_preview1: wasi,
-      });
-      const nativeExports = nativeInstance.exports;
-      nativeMemory = nativeExports.memory;
-      if (typeof nativeExports._initialize === 'function') {
-        nativeExports._initialize();
-      }
-
-      const ffiNamespace = new Proxy(nativeExports, {
-        get(target, prop) {
-          if (prop in target) return target[prop];
-          throw new Error(`Unresolved @ffi.Native symbol: ffi.${String(prop)}`);
-        },
-      });
-
-      const cellModule = await WebAssembly.compile(wasmBytes);
-      const additionalImports = {
-        memory: {
-          memory: nativeExports.memory,
-          malloc: nativeExports.malloc,
-          calloc: nativeExports.calloc,
-          realloc: nativeExports.realloc,
-          free: nativeExports.free,
-        },
-        wasi_snapshot_preview1: wasi,
-      };
-      for (const imp of WebAssembly.Module.imports(cellModule)) {
-        if (imp.module === 'ffi' || imp.module.startsWith('package:')) {
-          additionalImports[imp.module] = ffiNamespace;
-        }
-      }
+      const [nativeModule, loader] = await Promise.all([
+        this.nativeMathModulePromise,
+        import('./ndarray_wasm_loader.mjs'),
+      ]);
 
       const mjsBlob = new Blob([mjsText], { type: 'text/javascript' });
       const mjsUrl = URL.createObjectURL(mjsBlob);
@@ -351,9 +232,11 @@
         };
 
         try {
-          const compiledApp = await dartSupport.compile(wasmBytes);
-          const dartInstance = await compiledApp.instantiate(additionalImports);
-          dartInstance.invokeMain();
+          await loader.instantiateDartWasmApp({
+            nativeMath: nativeModule,
+            dartWasm: wasmBytes,
+            dartSupport,
+          });
           return await reportPromise;
         } finally {
           globalThis.notebookReportRunResult = prevReport;

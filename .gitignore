@@ -46,6 +46,7 @@ pub_cache/
 *.js.deps
 *.js.map
 *.mjs
+!pkgs/ndarray/web/ndarray_wasm_loader.mjs
 *.support.js
 editor_client.js
 notebook_session.json

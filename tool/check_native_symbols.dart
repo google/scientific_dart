@@ -19,6 +19,7 @@
 // platform ABI hygiene invariants (16 KB ELF alignment, static C++ runtime,
 // Mach-O LC_BUILD_VERSION platform, @rpath install_name).
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -65,6 +66,12 @@ Future<void> main(List<String> args) async {
       defaultsTo: 'dist',
       help: 'Directory containing packaged release artifacts.',
     )
+    ..addOption(
+      'wasm',
+      help:
+          'Path to a built wasm32-wasi native_math.wasm artifact to verify '
+          'instead of per-OS native shared libraries.',
+    )
     ..addFlag(
       'verify-source-hash',
       defaultsTo: true,
@@ -93,6 +100,23 @@ Future<void> main(List<String> args) async {
     return;
   }
 
+  final wasmPath = parsed.option('wasm');
+  final verifySourceHash = parsed.flag('verify-source-hash');
+
+  if (wasmPath != null) {
+    try {
+      await verifyWasmArtifact(
+        wasmFile: File(wasmPath),
+        workspaceRoot: Directory.current.uri,
+        verifySourceHash: verifySourceHash,
+      );
+    } catch (e) {
+      stderr.writeln('[FAIL] wasm32-wasi ($wasmPath): $e');
+      exitCode = 1;
+    }
+    return;
+  }
+
   final targetOS = OS.fromString(parsed.option('os')!);
   final targetArch = Architecture.fromString(parsed.option('architecture')!);
   final rawIosSdk = parsed.option('ios-sdk');
@@ -116,7 +140,6 @@ Future<void> main(List<String> args) async {
   }
   final packages = parsed.multiOption('package');
   final artifactDir = Directory(parsed.option('artifact-dir')!);
-  final verifySourceHash = parsed.flag('verify-source-hash');
 
   var hasFailure = false;
 
@@ -646,8 +669,8 @@ String _canonicalName(String stem, OS os) {
   return '$stem.$ext';
 }
 
-/// Extracts all `external` function names annotated with `@Native` or
-/// `@ffi.Native` in [bindingsFile].
+/// Extracts all `@Native` / `@ffi.Native` C symbol names declared in
+/// [bindingsFile], honoring explicit `symbol: '...'` overrides when present.
 Set<String> extractDeclaredNativeSymbols(File bindingsFile) {
   if (!bindingsFile.existsSync()) {
     throw FileSystemException(
@@ -657,17 +680,71 @@ Set<String> extractDeclaredNativeSymbols(File bindingsFile) {
   }
   final content = bindingsFile.readAsStringSync();
   final pattern = RegExp(
-    r'@(?:ffi\.)?Native\b[\s\S]*?external\s+[\w\d_<>.?,\s]+\s+(\w+)\s*\(',
+    r'@(?:ffi\.)?Native\b([\s\S]*?)\)\s*external\s+[\w\d_<>.?,\s]+\s+([a-zA-Z0-9_]+)\s*\(',
   );
+  final symbolOverridePattern = RegExp(r'''symbol:\s*['"]([^'"]+)['"]''');
   final symbols = <String>{};
   for (final match in pattern.allMatches(content)) {
-    final name = match.group(1);
-    if (name != null && name.isNotEmpty) {
+    final annotationBody = match.group(1)!;
+    final name =
+        symbolOverridePattern.firstMatch(annotationBody)?.group(1) ??
+        match.group(2)!;
+    if (name.isNotEmpty) {
       symbols.add(name);
     }
   }
   if (symbols.isEmpty) {
     throw StateError('No @Native symbols found in ${bindingsFile.path}.');
+  }
+  return symbols;
+}
+
+/// Returns the canonical set of `@Native` / `@ffi.Native` symbols (plus
+/// standard C allocator symbols) that `native_math.wasm` must export across
+/// `ndarray`, `openblas`, and `pocketfft`.
+///
+/// Shared between `tool/build_wasm.dart` (which drives `wasm-ld --export=...`)
+/// and `tool/check_native_symbols.dart --wasm` so the two lists cannot drift.
+Set<String> extractWasmDeclaredNativeSymbols(Uri workspaceRoot) {
+  final symbols = <String>{'malloc', 'calloc', 'realloc', 'free'};
+  final bindingSources = <({String path, bool Function(String) filter})>[
+    (path: 'pkgs/ndarray/lib/src/ndarray_bindings.dart', filter: (_) => true),
+    (
+      path: 'pkgs/ndarray/lib/src/ndarray_extensions_bindings.dart',
+      filter: (_) => true,
+    ),
+    (
+      path: 'pkgs/ndarray/lib/src/operations/custom_checks.dart',
+      filter: (_) => true,
+    ),
+    (path: 'pkgs/ndarray/lib/src/cpu_check.dart', filter: (_) => true),
+    (path: 'pkgs/openblas/lib/src/openblas_bindings.dart', filter: (_) => true),
+    (
+      path: 'pkgs/openblas/lib/src/openblas_extensions.dart',
+      filter: (_) => true,
+    ),
+    (
+      path: 'pkgs/openblas/lib/src/openblas_extensions_bindings.dart',
+      filter: (_) => true,
+    ),
+    (
+      path: 'pkgs/pocketfft/lib/src/pocketfft_bindings.dart',
+      filter: (s) =>
+          s.startsWith('kiss_fft') ||
+          s == 'malloc' ||
+          s == 'calloc' ||
+          s == 'realloc' ||
+          s == 'free',
+    ),
+  ];
+
+  for (final entry in bindingSources) {
+    final file = File.fromUri(workspaceRoot.resolve(entry.path));
+    for (final symbol in extractDeclaredNativeSymbols(file)) {
+      if (entry.filter(symbol)) {
+        symbols.add(symbol);
+      }
+    }
   }
   return symbols;
 }
@@ -854,6 +931,164 @@ Set<String> extractPeDllExports(Uint8List bytes) {
     if (end > nameOffset) {
       exports.add(String.fromCharCodes(bytes, nameOffset, end));
     }
+  }
+  return exports;
+}
+
+/// Verifies that [wasmFile] (`native_math.wasm`) is a valid WebAssembly binary
+/// exporting all required runtime symbols and every `@Native` / `@ffi.Native`
+/// symbol declared across `ndarray`, `openblas`, and `pocketfft`, and (when
+/// [verifySourceHash] is true) embeds matching `<PKG>_SOURCE_HASH` markers.
+Future<void> verifyWasmArtifact({
+  required File wasmFile,
+  required Uri workspaceRoot,
+  bool verifySourceHash = true,
+}) async {
+  if (!wasmFile.existsSync()) {
+    throw StateError('Wasm artifact not found at ${wasmFile.path}.');
+  }
+  final bytes = await wasmFile.readAsBytes();
+  final exports = extractWasmExports(bytes);
+  if (exports.isEmpty) {
+    throw StateError(
+      '${wasmFile.path} is not a valid WebAssembly module or has no exports.',
+    );
+  }
+
+  final expectedSymbols = <String>{
+    'memory',
+    '_initialize',
+    'scientific_dart_wasm_source_hashes',
+    ...extractWasmDeclaredNativeSymbols(workspaceRoot),
+  };
+
+  final missing = expectedSymbols.difference(exports).toList()..sort();
+  if (missing.isNotEmpty) {
+    final preview = missing.take(20).join(', ');
+    final suffix = missing.length > 20
+        ? ' ... (+${missing.length - 20} more)'
+        : '';
+    throw StateError(
+      '${wasmFile.path} is missing ${missing.length} required Wasm export(s): '
+      '$preview$suffix',
+    );
+  }
+
+  if (verifySourceHash) {
+    final checks = <({String pkg, String expected, String? embedded})>[
+      (
+        pkg: 'ndarray',
+        expected: ndarray_hashes.computeNativeSourceHash(
+          workspaceRoot.resolve('pkgs/ndarray/'),
+        ),
+        embedded: ndarray_hashes.extractEmbeddedSourceHash(bytes),
+      ),
+      (
+        pkg: 'openblas',
+        expected: openblas_hashes.computeNativeSourceHash(
+          workspaceRoot.resolve('pkgs/openblas/'),
+        ),
+        embedded: openblas_hashes.extractEmbeddedSourceHash(bytes),
+      ),
+      (
+        pkg: 'pocketfft',
+        expected: pocketfft_hashes.computeNativeSourceHash(
+          workspaceRoot.resolve('pkgs/pocketfft/'),
+        ),
+        embedded: pocketfft_hashes.extractEmbeddedSourceHash(bytes),
+      ),
+    ];
+    for (final check in checks) {
+      if (check.embedded != check.expected) {
+        throw StateError(
+          '${wasmFile.path} embedded ${check.pkg} source hash '
+          '(${check.embedded}) does not match current hook/ source hash '
+          '(${check.expected}).',
+        );
+      }
+    }
+  }
+
+  stdout.writeln(
+    '[OK]   wasm32-wasi (${wasmFile.uri.pathSegments.last}): '
+    'verified ${expectedSymbols.length} exported Wasm symbols '
+    '(${exports.length} total exports)'
+    '${verifySourceHash ? ' + embedded ndarray/openblas/pocketfft source hashes' : ''}.',
+  );
+}
+
+/// Parses the WebAssembly Export Section (section ID 7) directly from [bytes]
+/// and returns the set of exported symbol names.
+///
+/// Returns an empty set if [bytes] does not have a valid Wasm binary header or
+/// contains malformed section framing.
+Set<String> extractWasmExports(Uint8List bytes) {
+  // Minimum Wasm binary header: `\0asm` magic + version 1 (`01 00 00 00`).
+  if (bytes.length < 8 ||
+      bytes[0] != 0x00 ||
+      bytes[1] != 0x61 ||
+      bytes[2] != 0x73 ||
+      bytes[3] != 0x6D ||
+      bytes[4] != 0x01 ||
+      bytes[5] != 0x00 ||
+      bytes[6] != 0x00 ||
+      bytes[7] != 0x00) {
+    return const <String>{};
+  }
+
+  var offset = 8;
+
+  int? readVarUint32() {
+    var result = 0;
+    var shift = 0;
+    while (offset < bytes.length && shift < 35) {
+      final byte = bytes[offset++];
+      if (shift == 28 && (byte & 0xF0) != 0) {
+        return null;
+      }
+      result |= (byte & 0x7F) << shift;
+      if ((byte & 0x80) == 0) {
+        return result;
+      }
+      shift += 7;
+    }
+    return null;
+  }
+
+  final exports = <String>{};
+  while (offset < bytes.length) {
+    final sectionId = bytes[offset++];
+    final sectionSize = readVarUint32();
+    if (sectionSize == null || offset + sectionSize > bytes.length) {
+      return const <String>{};
+    }
+    final sectionEnd = offset + sectionSize;
+
+    if (sectionId == 7) {
+      final count = readVarUint32();
+      if (count == null) return const <String>{};
+      for (var i = 0; i < count; i++) {
+        final nameLen = readVarUint32();
+        if (nameLen == null || offset + nameLen > sectionEnd) {
+          return const <String>{};
+        }
+        final name = utf8.decode(
+          bytes.sublist(offset, offset + nameLen),
+          allowMalformed: true,
+        );
+        offset += nameLen;
+        if (offset >= sectionEnd) return const <String>{};
+        offset++; // export kind (func/table/memory/global/tag)
+        final index = readVarUint32();
+        if (index == null || offset > sectionEnd) {
+          return const <String>{};
+        }
+        exports.add(name);
+      }
+      return exports;
+    }
+
+    offset = sectionEnd;
   }
   return exports;
 }

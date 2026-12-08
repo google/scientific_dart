@@ -731,6 +731,20 @@ class DryRunSummarizer {
         src.copySync(p.join(targetDir.path, fileName));
       }
     }
+
+    final sharedLoader = File(
+      p.join(
+        workspaceRoot,
+        'pkgs',
+        'ndarray',
+        'web',
+        'ndarray_wasm_loader.mjs',
+      ),
+    );
+    if (!sharedLoader.existsSync()) {
+      throw StateError('Expected shared Wasm loader at ${sharedLoader.path}.');
+    }
+    sharedLoader.copySync(p.join(targetDir.path, 'ndarray_wasm_loader.mjs'));
   }
 
   bool _stageDartPadAssetsIfAvailable(Directory targetDir) {

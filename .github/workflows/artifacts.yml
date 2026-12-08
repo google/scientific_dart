@@ -27,6 +27,7 @@ on:
       - 'pkgs/ndarray/hook/**'
       - 'pkgs/ndarray/lib/src/hook_helpers/**'
       - 'tool/build_artifacts.dart'
+      - 'tool/build_wasm.dart'
       - 'tool/check_native_symbols.dart'
       - 'tool/regenerate_hashes.dart'
       - '.github/workflows/artifacts.yml'
@@ -175,9 +176,58 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  build-wasm-artifact:
+    name: Build (wasm32-wasi)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Dart SDK
+        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1
+        with:
+          sdk: stable
+
+      - name: Cache WASI SDK & OpenBLAS Wasm128 Archive
+        if: github.event_name == 'pull_request'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            .dart_tool/wasm_sdk
+            .dart_tool/wasm_build/libopenblas_wasm128.a
+            .dart_tool/wasm_build/libopenblas_wasm128.stamp
+            .dart_tool/wasm_build/OpenBLAS-0.3.33/.wasm_normalization_stamp
+            .dart_tool/wasm_build/OpenBLAS-0.3.33/lapack-netlib/LAPACKE/include
+            .dart_tool/wasm_build/objs
+          key: artifact-builder-wasm32-wasi-${{ hashFiles('tool/build_wasm.dart', 'pkgs/ndarray/hook/**', 'pkgs/ndarray/third_party/miniz/**', 'pkgs/openblas/hook/**', 'pkgs/pocketfft/hook/**') }}
+          restore-keys: |
+            artifact-builder-wasm32-wasi-
+
+      - name: Install Dependencies
+        run: dart pub get
+
+      - name: Build native_math-wasm32-wasi.wasm
+        run: |
+          dart run tool/build_wasm.dart --build-only
+          mkdir -p dist
+          cp .dart_tool/wasm_build/native_math.wasm dist/native_math-wasm32-wasi.wasm
+
+      - name: Verify Wasm Exports & Embedded Source Hashes
+        run: dart tool/check_native_symbols.dart --wasm dist/native_math-wasm32-wasi.wasm
+
+      - name: Upload Wasm Artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-libs-wasm32-wasi
+          path: dist/native_math-wasm32-wasi.wasm
+          if-no-files-found: error
+
   attest-and-release:
     name: Attest SLSA Provenance & Release
-    needs: build-native-artifacts
+    needs: [build-native-artifacts, build-wasm-artifact]
     runs-on: ubuntu-latest
     permissions:
       contents: write
