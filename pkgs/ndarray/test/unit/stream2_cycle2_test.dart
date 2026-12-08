@@ -52,8 +52,11 @@ void main() {
         DType.float64,
       );
       final aSlice =
-          a[const Slice(start: 1, stop: 6, step: 2)]
-              as NDArray<Float64>; // [10, 20, 30], offset = 1
+          a[const Slice(
+            start: 1,
+            stop: 6,
+            step: 2,
+          )]; // [10, 20, 30], offset = 1
 
       final minArr = NDArray<Float64>.fromList(
         [0.0, 15.0, 0.0, 15.0, 0.0, 15.0],
@@ -61,8 +64,7 @@ void main() {
         DType.float64,
       );
       final minSlice =
-          minArr[const Slice(start: 1, stop: 6, step: 2)]
-              as NDArray<Float64>; // [15, 15, 15]
+          minArr[const Slice(start: 1, stop: 6, step: 2)]; // [15, 15, 15]
 
       final maxArr = NDArray<Float64>.fromList(
         [0.0, 25.0, 0.0, 25.0, 0.0, 25.0],
@@ -70,8 +72,7 @@ void main() {
         DType.float64,
       );
       final maxSlice =
-          maxArr[const Slice(start: 1, stop: 6, step: 2)]
-              as NDArray<Float64>; // [25, 25, 25]
+          maxArr[const Slice(start: 1, stop: 6, step: 2)]; // [25, 25, 25]
 
       final result = clipArray(aSlice, min: minSlice, max: maxSlice);
       expect(result.toList(), equals([15.0, 20.0, 25.0]));
@@ -124,7 +125,7 @@ void main() {
       final rTrunc = trunc(a, where: mask);
       expect(rTrunc.toList()[0], equals(1.0));
 
-      final rFix = fix(a, where: mask);
+      final rFix = trunc(a, where: mask);
       expect(rFix.toList()[0], equals(1.0));
     });
 
@@ -187,15 +188,14 @@ void main() {
           DType.complex128,
         );
         final cSlice =
-            cArr[const Slice(start: 0, stop: 4, step: 2)]
-                as NDArray<AnySpec>; // [1+2i, 3-4i]
+            cArr[const Slice(start: 0, stop: 4, step: 2)]; // [1+2i, 3-4i]
         final cConj = conj(cSlice);
         expect(cConj.toList(), equals([Complex(1.0, -2.0), Complex(3.0, 4.0)]));
       },
     );
 
     test(
-      '9. nan_to_num generic typing, non-contiguous views, and complex handling',
+      '9. nanToNum generic typing, non-contiguous views, and complex handling',
       () {
         final a = NDArray<Float64>.fromList(
           [double.nan, 0.0, double.infinity, 0.0, double.negativeInfinity, 0.0],
@@ -203,14 +203,13 @@ void main() {
           DType.float64,
         );
         final aSlice =
-            a[const Slice(start: 0, stop: 6, step: 2)]
-                as NDArray<Float64>; // [nan, inf, -inf]
+            a[const Slice(start: 0, stop: 6, step: 2)]; // [nan, inf, -inf]
         final out = NDArray<Float64>.zeros([3], DType.float64);
-        final cleaned = nan_to_num(
+        final cleaned = nanToNum(
           aSlice,
           nan: 99.0,
-          posinf: 100.0,
-          neginf: -100.0,
+          posInf: 100.0,
+          negInf: -100.0,
           out: out,
         );
         expect(cleaned.toList(), equals([99.0, 100.0, -100.0]));
@@ -220,7 +219,7 @@ void main() {
           [1],
           DType.complex128,
         );
-        final cCleaned = nan_to_num(c, nan: 0.0, posinf: 50.0);
+        final cCleaned = nanToNum(c, nan: 0.0, posInf: 50.0);
         expect(cCleaned.toList(), equals([Complex(0.0, 50.0)]));
       },
     );

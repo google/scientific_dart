@@ -93,11 +93,8 @@ void runModule2IndexingAndSlicing() {
     print('Slice mat[0:2, 1:3]:\n$subMatrix');
 
     // 4. Fancy Indexing & Boolean Masking
-    final fancyRows =
-        mat[[
-          [0, 2],
-        ]]; // Extract rows 0 and 2
-    print('Fancy row selection mat[[ [0, 2] ]]:\n$fancyRows');
+    final fancyRows = mat[Indices([0, 2])]; // Extract rows 0 and 2
+    print('Fancy row selection mat[Indices([0, 2])]:\n$fancyRows');
 
     // Masking: clip all values > 10 to 10.0
     final mask = mat > 10.0;
@@ -202,8 +199,8 @@ void runModule6ReductionsAndLinAlg() {
     final colSums = sum(mat, axis: 0);
     print('np.sum(mat, axis=0): ${colSums.toList()}');
 
-    // Mean along rows preserving rank (axis 1, keepdims: true) -> shape [2, 1]
-    final rowMeans = mean(mat, axis: 1, keepdims: true);
+    // Mean along rows preserving rank (axis 1, keepDims: true) -> shape [2, 1]
+    final rowMeans = mean(mat, axis: 1, keepDims: true);
     print(
       'np.mean(mat, axis=1, keepdims=True) shape ${rowMeans.shape}:\n$rowMeans',
     );

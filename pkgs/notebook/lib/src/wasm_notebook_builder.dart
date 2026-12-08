@@ -110,6 +110,7 @@ final class WasmNotebookBuilder {
     'cfg',
     'compiler',
     'dart2wasm',
+    'debug_info',
     'front_end',
     'js_ast',
     'js_runtime',
@@ -120,6 +121,10 @@ final class WasmNotebookBuilder {
     'vm',
     'wasm_builder',
   ];
+
+  /// Subset of [_sdkInternalPackages] introduced after Dart 3.13 (`pkg/debug_info`
+  /// was split out of `pkg/wasm_builder` in Dart 3.14).
+  static const Set<String> _optionalSdkInternalPackages = {'debug_info'};
 
   /// Stages the complete serverless Wasm notebook static bundle into [outputDir].
   Future<WasmNotebookBundleResult> buildStaticBundle({
@@ -315,7 +320,10 @@ final class WasmNotebookBuilder {
         'wasm_cell_bundler.dart',
       ),
     ).readAsStringSync();
-    final desiredStamp = '${workerSource.length}:${bundlerSource.length}:v1';
+    final sdkRef = await _resolveDartSdkGitRef();
+    final sdkPackageStamp = '$sdkRef:${_sdkInternalPackages.join(',')}';
+    final desiredStamp =
+        '${workerSource.length}:${bundlerSource.length}:$sdkPackageStamp:v2';
 
     if (!forceRebuild &&
         cachedWasm.existsSync() &&
@@ -328,7 +336,11 @@ final class WasmNotebookBuilder {
     }
 
     final sdk314Dir = Directory(p.join(wasmBuildDir, 'sdk_3_14'));
-    await _ensureSdkInternalPackagesExtracted(sdk314Dir);
+    await _ensureSdkInternalPackagesExtracted(
+      sdk314Dir,
+      sdkRef: sdkRef,
+      sdkPackageStamp: sdkPackageStamp,
+    );
 
     // Build package_config.json for compiling wasm_compiler_worker.dart.
     final rawConfig =
@@ -396,12 +408,53 @@ final class WasmNotebookBuilder {
     cachedMjs.copySync(p.join(targetDir.path, 'compiler_worker.mjs'));
   }
 
-  Future<void> _ensureSdkInternalPackagesExtracted(Directory sdk314Dir) async {
-    final dart2wasmDir = Directory(
-      p.join(sdk314Dir.path, 'pkg', 'dart2wasm', 'lib'),
+  /// Extracts the git commit SHA (for `main` `-edge.<sha>` builds) or version
+  /// tag (for `stable`/`beta`/`dev` builds) from `dart --version` output.
+  ///
+  /// Throws a [StateError] if [versionOutput] does not contain a recognizable
+  /// Dart SDK version or commit SHA.
+  static String parseDartSdkGitRef(String versionOutput) {
+    final edgeShaMatch = RegExp(
+      r'-edge\.([0-9a-f]{40})\b',
+    ).firstMatch(versionOutput);
+    if (edgeShaMatch != null) {
+      return edgeShaMatch.group(1)!;
+    }
+    final verMatch = RegExp(
+      r'(\d+\.\d+\.\d+(?:-[\w.]+)?)',
+    ).firstMatch(versionOutput);
+    if (verMatch != null) {
+      return verMatch.group(1)!;
+    }
+    throw StateError(
+      'Unable to parse Dart SDK version or commit SHA from: $versionOutput',
     );
-    final cfgDir = Directory(p.join(sdk314Dir.path, 'pkg', 'cfg', 'lib'));
-    if (!dart2wasmDir.existsSync() || !cfgDir.existsSync()) {
+  }
+
+  /// Resolves the git commit SHA (for `main` `-edge.<sha>` builds) or version
+  /// tag (for `stable`/`beta`/`dev` builds) of [_dartExecutable].
+  Future<String> _resolveDartSdkGitRef() async {
+    final verRes = await Process.run(_dartExecutable, ['--version']);
+    return parseDartSdkGitRef('${verRes.stdout}\n${verRes.stderr}');
+  }
+
+  Future<void> _ensureSdkInternalPackagesExtracted(
+    Directory sdk314Dir, {
+    required String sdkRef,
+    required String sdkPackageStamp,
+  }) async {
+    final sdkStampFile = File(p.join(sdk314Dir.path, '.sdk_stamp'));
+    final allRequiredPresent = _sdkInternalPackages
+        .where((pkg) => !_optionalSdkInternalPackages.contains(pkg))
+        .every(
+          (pkg) =>
+              Directory(p.join(sdk314Dir.path, 'pkg', pkg, 'lib')).existsSync(),
+        );
+    final stampMatches =
+        sdkStampFile.existsSync() &&
+        sdkStampFile.readAsStringSync().trim() == sdkPackageStamp;
+
+    if (!allRequiredPresent || !stampMatches) {
       final candidates = <String>[
         ?dartSdkRepoCheckout,
         ?Platform.environment['DART_SDK_REPO'],
@@ -420,78 +473,149 @@ final class WasmNotebookBuilder {
       if (!sdk314Dir.existsSync()) {
         sdk314Dir.createSync(recursive: true);
       }
+      if (sdkStampFile.existsSync()) {
+        sdkStampFile.deleteSync();
+      }
+      final existingPkgDir = Directory(p.join(sdk314Dir.path, 'pkg'));
+      if (existingPkgDir.existsSync()) {
+        existingPkgDir.deleteSync(recursive: true);
+      }
 
-      // Determine the SDK version tag (e.g. 3.14.0-142.0.dev) from `dart --version`.
-      final verRes = await Process.run(_dartExecutable, ['--version']);
-      final verText = '${verRes.stdout}\n${verRes.stderr}';
-      final verMatch = RegExp(
-        r'(\d+\.\d+\.\d+(?:-[\w.]+)?)',
-      ).firstMatch(verText);
-      final ref = verMatch?.group(1) ?? '3.14.0-142.0.dev';
-      final pkgPaths = _sdkInternalPackages.map((n) => 'pkg/$n').toList();
-
+      var extractedFromLocalGit = false;
       if (gitDir != null) {
-        final archiveRes = await Process.run('bash', [
-          '-c',
-          'git --git-dir="$gitDir" archive "$ref" ${pkgPaths.join(' ')} | tar -x -C "${sdk314Dir.path}"',
+        final lsTreeRes = await Process.run('git', [
+          '--git-dir=$gitDir',
+          'ls-tree',
+          '-d',
+          '--name-only',
+          sdkRef,
+          ..._sdkInternalPackages.map((n) => 'pkg/$n'),
         ]);
-        if (archiveRes.exitCode != 0) {
-          throw StateError(
-            'Failed to extract SDK internal packages at $ref:\n'
-            '${archiveRes.stdout}\n${archiveRes.stderr}',
+        if (lsTreeRes.exitCode == 0) {
+          final existingPaths = '${lsTreeRes.stdout}'
+              .split('\n')
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .toSet();
+          final missingRequired = _sdkInternalPackages.where(
+            (n) =>
+                !_optionalSdkInternalPackages.contains(n) &&
+                !existingPaths.contains('pkg/$n'),
           );
+          if (missingRequired.isEmpty && existingPaths.isNotEmpty) {
+            final archiveRes = await Process.run('bash', [
+              '-c',
+              'set -o pipefail; git --git-dir="$gitDir" archive "$sdkRef" ${existingPaths.join(' ')} | tar -x -C "${sdk314Dir.path}"',
+            ]);
+            if (archiveRes.exitCode == 0) {
+              extractedFromLocalGit = true;
+            }
+          }
         }
-      } else {
-        // Fallback for CI / machines without a local dart-sdk git checkout:
-        // perform a blobless shallow sparse checkout from github.com/dart-lang/sdk.
+      }
+
+      if (!extractedFromLocalGit) {
+        if (existingPkgDir.existsSync()) {
+          existingPkgDir.deleteSync(recursive: true);
+        }
+        // Fallback for CI / machines without a local dart-sdk git checkout (or
+        // when the local checkout does not contain `sdkRef`): perform a
+        // blobless shallow sparse checkout from github.com/dart-lang/sdk.
+        final pkgPaths = _sdkInternalPackages.map((n) => 'pkg/$n').toList();
         final tmpCloneDir = Directory.systemTemp.createTempSync(
           'dart_sdk_sparse_',
         );
         try {
-          var cloneRes = await Process.run('git', [
-            'clone',
-            '--depth',
-            '1',
-            '--branch',
-            ref,
-            '--filter=blob:none',
-            '--sparse',
-            'https://github.com/dart-lang/sdk.git',
-            tmpCloneDir.path,
-          ]);
-          if (cloneRes.exitCode != 0) {
-            cloneRes = await Process.run('git', [
+          final isCommitSha = RegExp(r'^[0-9a-f]{40}$').hasMatch(sdkRef);
+          if (isCommitSha) {
+            final initRes = await Process.run('git', [
+              'init',
+            ], workingDirectory: tmpCloneDir.path);
+            final remoteRes = initRes.exitCode == 0
+                ? await Process.run('git', [
+                    'remote',
+                    'add',
+                    'origin',
+                    'https://github.com/dart-lang/sdk.git',
+                  ], workingDirectory: tmpCloneDir.path)
+                : initRes;
+            final sparseInitRes = remoteRes.exitCode == 0
+                ? await Process.run('git', [
+                    'sparse-checkout',
+                    'init',
+                    '--cone',
+                  ], workingDirectory: tmpCloneDir.path)
+                : remoteRes;
+            final sparseSetRes = sparseInitRes.exitCode == 0
+                ? await Process.run('git', [
+                    'sparse-checkout',
+                    'set',
+                    ...pkgPaths,
+                  ], workingDirectory: tmpCloneDir.path)
+                : sparseInitRes;
+            final fetchRes = sparseSetRes.exitCode == 0
+                ? await Process.run('git', [
+                    'fetch',
+                    '--depth',
+                    '1',
+                    '--filter=blob:none',
+                    'origin',
+                    sdkRef,
+                  ], workingDirectory: tmpCloneDir.path)
+                : sparseSetRes;
+            final checkoutRes = fetchRes.exitCode == 0
+                ? await Process.run('git', [
+                    'checkout',
+                    'FETCH_HEAD',
+                  ], workingDirectory: tmpCloneDir.path)
+                : fetchRes;
+            if (checkoutRes.exitCode != 0) {
+              throw StateError(
+                'Failed to sparse-fetch dart-lang/sdk commit $sdkRef:\n'
+                '${checkoutRes.stdout}\n${checkoutRes.stderr}',
+              );
+            }
+          } else {
+            final cloneRes = await Process.run('git', [
               'clone',
               '--depth',
               '1',
+              '--branch',
+              sdkRef,
               '--filter=blob:none',
               '--sparse',
               'https://github.com/dart-lang/sdk.git',
               tmpCloneDir.path,
             ]);
+            if (cloneRes.exitCode != 0) {
+              throw StateError(
+                'Failed to sparse-clone dart-lang/sdk ($sdkRef):\n'
+                '${cloneRes.stdout}\n${cloneRes.stderr}',
+              );
+            }
+            final sparseRes = await Process.run('git', [
+              '-C',
+              tmpCloneDir.path,
+              'sparse-checkout',
+              'set',
+              ...pkgPaths,
+            ]);
+            if (sparseRes.exitCode != 0) {
+              throw StateError(
+                'git sparse-checkout failed:\n'
+                '${sparseRes.stdout}\n${sparseRes.stderr}',
+              );
+            }
           }
-          if (cloneRes.exitCode != 0) {
-            throw StateError(
-              'Failed to sparse-clone dart-lang/sdk ($ref):\n'
-              '${cloneRes.stdout}\n${cloneRes.stderr}',
-            );
-          }
-          final sparseRes = await Process.run('git', [
-            '-C',
-            tmpCloneDir.path,
-            'sparse-checkout',
-            'set',
-            ...pkgPaths,
-          ]);
-          if (sparseRes.exitCode != 0) {
-            throw StateError(
-              'git sparse-checkout failed:\n'
-              '${sparseRes.stdout}\n${sparseRes.stderr}',
-            );
-          }
+
           for (final pkgName in _sdkInternalPackages) {
             final srcPkg = Directory(p.join(tmpCloneDir.path, 'pkg', pkgName));
-            if (!srcPkg.existsSync()) continue;
+            if (!srcPkg.existsSync()) {
+              if (_optionalSdkInternalPackages.contains(pkgName)) continue;
+              throw StateError(
+                'Required SDK internal package pkg/$pkgName not found at $sdkRef.',
+              );
+            }
             final dstPkg = Directory(p.join(sdk314Dir.path, 'pkg', pkgName));
             dstPkg.parent.createSync(recursive: true);
             final cpRes = await Process.run('cp', [
@@ -556,6 +680,8 @@ class DryRunSummarizer {
         splitBuilderFile.writeAsStringSync(patched);
       }
     }
+
+    sdkStampFile.writeAsStringSync(sdkPackageStamp);
   }
 
   Future<void> _stageWebAssets(Directory targetDir) async {
@@ -605,6 +731,20 @@ class DryRunSummarizer {
         src.copySync(p.join(targetDir.path, fileName));
       }
     }
+
+    final sharedLoader = File(
+      p.join(
+        workspaceRoot,
+        'pkgs',
+        'ndarray',
+        'web',
+        'ndarray_wasm_loader.mjs',
+      ),
+    );
+    if (!sharedLoader.existsSync()) {
+      throw StateError('Expected shared Wasm loader at ${sharedLoader.path}.');
+    }
+    sharedLoader.copySync(p.join(targetDir.path, 'ndarray_wasm_loader.mjs'));
   }
 
   bool _stageDartPadAssetsIfAvailable(Directory targetDir) {

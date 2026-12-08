@@ -603,6 +603,92 @@ void LAPACK_zgesvd_base(
     #define LAPACK_zgesvd(...) LAPACK_zgesvd_base(__VA_ARGS__)
 #endif
 
+#define LAPACK_sgesdd_base LAPACK_GLOBAL(sgesdd,SGESDD)
+void LAPACK_sgesdd_base(
+    char const* jobz,
+    lapack_int const* m, lapack_int const* n,
+    float* A, lapack_int const* lda,
+    float* S,
+    float* U, lapack_int const* ldu,
+    float* VT, lapack_int const* ldvt,
+    float* work, lapack_int const* lwork,
+    lapack_int* iwork,
+    lapack_int* info
+#ifdef LAPACK_FORTRAN_STRLEN_END
+    , FORTRAN_STRLEN
+#endif
+);
+#ifdef LAPACK_FORTRAN_STRLEN_END
+    #define LAPACK_sgesdd(...) LAPACK_sgesdd_base(__VA_ARGS__, 1)
+#else
+    #define LAPACK_sgesdd(...) LAPACK_sgesdd_base(__VA_ARGS__)
+#endif
+
+#define LAPACK_dgesdd_base LAPACK_GLOBAL(dgesdd,DGESDD)
+void LAPACK_dgesdd_base(
+    char const* jobz,
+    lapack_int const* m, lapack_int const* n,
+    double* A, lapack_int const* lda,
+    double* S,
+    double* U, lapack_int const* ldu,
+    double* VT, lapack_int const* ldvt,
+    double* work, lapack_int const* lwork,
+    lapack_int* iwork,
+    lapack_int* info
+#ifdef LAPACK_FORTRAN_STRLEN_END
+    , FORTRAN_STRLEN
+#endif
+);
+#ifdef LAPACK_FORTRAN_STRLEN_END
+    #define LAPACK_dgesdd(...) LAPACK_dgesdd_base(__VA_ARGS__, 1)
+#else
+    #define LAPACK_dgesdd(...) LAPACK_dgesdd_base(__VA_ARGS__)
+#endif
+
+#define LAPACK_cgesdd_base LAPACK_GLOBAL(cgesdd,CGESDD)
+void LAPACK_cgesdd_base(
+    char const* jobz,
+    lapack_int const* m, lapack_int const* n,
+    lapack_complex_float* A, lapack_int const* lda,
+    float* S,
+    lapack_complex_float* U, lapack_int const* ldu,
+    lapack_complex_float* VT, lapack_int const* ldvt,
+    lapack_complex_float* work, lapack_int const* lwork,
+    float* rwork,
+    lapack_int* iwork,
+    lapack_int* info
+#ifdef LAPACK_FORTRAN_STRLEN_END
+    , FORTRAN_STRLEN
+#endif
+);
+#ifdef LAPACK_FORTRAN_STRLEN_END
+    #define LAPACK_cgesdd(...) LAPACK_cgesdd_base(__VA_ARGS__, 1)
+#else
+    #define LAPACK_cgesdd(...) LAPACK_cgesdd_base(__VA_ARGS__)
+#endif
+
+#define LAPACK_zgesdd_base LAPACK_GLOBAL(zgesdd,ZGESDD)
+void LAPACK_zgesdd_base(
+    char const* jobz,
+    lapack_int const* m, lapack_int const* n,
+    lapack_complex_double* A, lapack_int const* lda,
+    double* S,
+    lapack_complex_double* U, lapack_int const* ldu,
+    lapack_complex_double* VT, lapack_int const* ldvt,
+    lapack_complex_double* work, lapack_int const* lwork,
+    double* rwork,
+    lapack_int* iwork,
+    lapack_int* info
+#ifdef LAPACK_FORTRAN_STRLEN_END
+    , FORTRAN_STRLEN
+#endif
+);
+#ifdef LAPACK_FORTRAN_STRLEN_END
+    #define LAPACK_zgesdd(...) LAPACK_zgesdd_base(__VA_ARGS__, 1)
+#else
+    #define LAPACK_zgesdd(...) LAPACK_zgesdd_base(__VA_ARGS__)
+#endif
+
 #define LAPACK_sgels_base LAPACK_GLOBAL(sgels,SGELS)
 void LAPACK_sgels_base(
     char const* trans,
@@ -1615,6 +1701,56 @@ lapack_int LAPACKE_zgesvd( int matrix_layout, char jobu, char jobvt,
                            lapack_int lda, double* s, lapack_complex_double* u,
                            lapack_int ldu, lapack_complex_double* vt,
                            lapack_int ldvt, double* superb );
+
+lapack_int LAPACKE_sgesdd_work( int matrix_layout, char jobz, lapack_int m,
+                                lapack_int n, float* a, lapack_int lda,
+                                float* s, float* u, lapack_int ldu, float* vt,
+                                lapack_int ldvt, float* work, lapack_int lwork,
+                                lapack_int* iwork );
+
+lapack_int LAPACKE_sgesdd( int matrix_layout, char jobz, lapack_int m,
+                           lapack_int n, float* a, lapack_int lda, float* s,
+                           float* u, lapack_int ldu, float* vt,
+                           lapack_int ldvt );
+
+lapack_int LAPACKE_dgesdd_work( int matrix_layout, char jobz, lapack_int m,
+                                lapack_int n, double* a, lapack_int lda,
+                                double* s, double* u, lapack_int ldu,
+                                double* vt, lapack_int ldvt, double* work,
+                                lapack_int lwork, lapack_int* iwork );
+
+lapack_int LAPACKE_dgesdd( int matrix_layout, char jobz, lapack_int m,
+                           lapack_int n, double* a, lapack_int lda, double* s,
+                           double* u, lapack_int ldu, double* vt,
+                           lapack_int ldvt );
+
+lapack_int LAPACKE_cgesdd_work( int matrix_layout, char jobz, lapack_int m,
+                                lapack_int n, lapack_complex_float* a,
+                                lapack_int lda, float* s,
+                                lapack_complex_float* u, lapack_int ldu,
+                                lapack_complex_float* vt, lapack_int ldvt,
+                                lapack_complex_float* work, lapack_int lwork,
+                                float* rwork, lapack_int* iwork );
+
+lapack_int LAPACKE_cgesdd( int matrix_layout, char jobz, lapack_int m,
+                           lapack_int n, lapack_complex_float* a,
+                           lapack_int lda, float* s, lapack_complex_float* u,
+                           lapack_int ldu, lapack_complex_float* vt,
+                           lapack_int ldvt );
+
+lapack_int LAPACKE_zgesdd_work( int matrix_layout, char jobz, lapack_int m,
+                                lapack_int n, lapack_complex_double* a,
+                                lapack_int lda, double* s,
+                                lapack_complex_double* u, lapack_int ldu,
+                                lapack_complex_double* vt, lapack_int ldvt,
+                                lapack_complex_double* work, lapack_int lwork,
+                                double* rwork, lapack_int* iwork );
+
+lapack_int LAPACKE_zgesdd( int matrix_layout, char jobz, lapack_int m,
+                           lapack_int n, lapack_complex_double* a,
+                           lapack_int lda, double* s, lapack_complex_double* u,
+                           lapack_int ldu, lapack_complex_double* vt,
+                           lapack_int ldvt );
 
 lapack_int LAPACKE_sgels_work( int matrix_layout, char trans, lapack_int m,
                                lapack_int n, lapack_int nrhs, float* a,
@@ -6197,6 +6333,708 @@ exit_level_1:
 exit_level_0:
     if( info == LAPACK_WORK_MEMORY_ERROR ) {
         LAPACKE_xerbla( "LAPACKE_zgesvd", info );
+    }
+    return info;
+}
+
+lapack_int LAPACKE_sgesdd_work( int matrix_layout, char jobz, lapack_int m,
+                                lapack_int n, float* a, lapack_int lda,
+                                float* s, float* u, lapack_int ldu, float* vt,
+                                lapack_int ldvt, float* work, lapack_int lwork,
+                                lapack_int* iwork )
+{
+    lapack_int info = 0;
+    if( matrix_layout == LAPACK_COL_MAJOR ) {
+        LAPACK_sgesdd( &jobz, &m, &n, a, &lda, s, u, &ldu, vt, &ldvt, work,
+                       &lwork, iwork, &info );
+        if( info < 0 ) {
+            info = info - 1;
+        }
+    } else if( matrix_layout == LAPACK_ROW_MAJOR ) {
+        lapack_int nrows_u = ( LAPACKE_lsame( jobz, 'a' ) ||
+                             LAPACKE_lsame( jobz, 's' ) ||
+                             ( LAPACKE_lsame( jobz, 'o' ) && m<n ) ) ? m : 1;
+        lapack_int ncols_u = ( LAPACKE_lsame( jobz, 'a' ) ||
+                             ( LAPACKE_lsame( jobz, 'o' ) && m<n ) ) ? m :
+                             ( LAPACKE_lsame( jobz, 's' ) ? MIN(m,n) : 1 );
+        lapack_int nrows_vt = ( LAPACKE_lsame( jobz, 'a' ) ||
+                              ( LAPACKE_lsame( jobz, 'o' ) && m>=n ) ) ? n :
+                              ( LAPACKE_lsame( jobz, 's' ) ? MIN(m,n) : 1 );
+        lapack_int ncols_vt = ( LAPACKE_lsame( jobz, 'a' ) ||
+                              LAPACKE_lsame( jobz, 's' ) ||
+                              ( LAPACKE_lsame( jobz, 'o' ) && m>=n ) ) ? n : 1;
+        lapack_int lda_t = MAX(1,m);
+        lapack_int ldu_t = MAX(1,nrows_u);
+        lapack_int ldvt_t = MAX(1,nrows_vt);
+        float* a_t = NULL;
+        float* u_t = NULL;
+        float* vt_t = NULL;
+        if( lda < n ) {
+            info = -6;
+            LAPACKE_xerbla( "LAPACKE_sgesdd_work", info );
+            return info;
+        }
+        if( ldu < ncols_u ) {
+            info = -9;
+            LAPACKE_xerbla( "LAPACKE_sgesdd_work", info );
+            return info;
+        }
+        if( ldvt < ncols_vt ) {
+            info = -11;
+            LAPACKE_xerbla( "LAPACKE_sgesdd_work", info );
+            return info;
+        }
+        if( lwork == -1 ) {
+            LAPACK_sgesdd( &jobz, &m, &n, a, &lda_t, s, u, &ldu_t, vt, &ldvt_t,
+                           work, &lwork, iwork, &info );
+            return (info < 0) ? (info - 1) : info;
+        }
+        a_t = (float*)LAPACKE_malloc( sizeof(float) * (size_t)lda_t * (size_t)MAX(1,n) );
+        if( a_t == NULL ) {
+            info = LAPACK_TRANSPOSE_MEMORY_ERROR;
+            goto exit_level_0;
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m<n) ) ) {
+            u_t = (float*)LAPACKE_malloc( sizeof(float) * (size_t)ldu_t * (size_t)MAX(1,ncols_u) );
+            if( u_t == NULL ) {
+                info = LAPACK_TRANSPOSE_MEMORY_ERROR;
+                goto exit_level_1;
+            }
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m>=n) ) ) {
+            vt_t = (float*)LAPACKE_malloc( sizeof(float) * (size_t)ldvt_t * (size_t)MAX(1,n) );
+            if( vt_t == NULL ) {
+                info = LAPACK_TRANSPOSE_MEMORY_ERROR;
+                goto exit_level_2;
+            }
+        }
+        LAPACKE_sge_trans( matrix_layout, m, n, a, lda, a_t, lda_t );
+        LAPACK_sgesdd( &jobz, &m, &n, a_t, &lda_t, s, u_t, &ldu_t, vt_t,
+                       &ldvt_t, work, &lwork, iwork, &info );
+        if( info < 0 ) {
+            info = info - 1;
+        }
+        LAPACKE_sge_trans( LAPACK_COL_MAJOR, m, n, a_t, lda_t, a, lda );
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m<n) ) ) {
+            LAPACKE_sge_trans( LAPACK_COL_MAJOR, nrows_u, ncols_u, u_t, ldu_t,
+                               u, ldu );
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m>=n) ) ) {
+            LAPACKE_sge_trans( LAPACK_COL_MAJOR, nrows_vt, n, vt_t, ldvt_t, vt,
+                               ldvt );
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m>=n) ) ) {
+            LAPACKE_free( vt_t );
+        }
+exit_level_2:
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m<n) ) ) {
+            LAPACKE_free( u_t );
+        }
+exit_level_1:
+        LAPACKE_free( a_t );
+exit_level_0:
+        if( info == LAPACK_TRANSPOSE_MEMORY_ERROR ) {
+            LAPACKE_xerbla( "LAPACKE_sgesdd_work", info );
+        }
+    } else {
+        info = -1;
+        LAPACKE_xerbla( "LAPACKE_sgesdd_work", info );
+    }
+    return info;
+}
+
+lapack_int LAPACKE_sgesdd( int matrix_layout, char jobz, lapack_int m,
+                           lapack_int n, float* a, lapack_int lda, float* s,
+                           float* u, lapack_int ldu, float* vt,
+                           lapack_int ldvt )
+{
+    lapack_int info = 0;
+    lapack_int lwork = -1;
+    lapack_int* iwork = NULL;
+    float* work = NULL;
+    float work_query;
+    if( matrix_layout != LAPACK_COL_MAJOR && matrix_layout != LAPACK_ROW_MAJOR ) {
+        LAPACKE_xerbla( "LAPACKE_sgesdd", -1 );
+        return -1;
+    }
+#ifndef LAPACK_DISABLE_NAN_CHECK
+    if( LAPACKE_get_nancheck() ) {
+        if( LAPACKE_sge_nancheck( matrix_layout, m, n, a, lda ) ) {
+            return -5;
+        }
+    }
+#endif
+    iwork = (lapack_int*)
+        LAPACKE_malloc( sizeof(lapack_int) * (size_t)MAX(1,8*MIN(m,n)) );
+    if( iwork == NULL ) {
+        info = LAPACK_WORK_MEMORY_ERROR;
+        goto exit_level_0;
+    }
+    info = LAPACKE_sgesdd_work( matrix_layout, jobz, m, n, a, lda, s, u, ldu, vt,
+                                ldvt, &work_query, lwork, iwork );
+    if( info != 0 ) {
+        goto exit_level_1;
+    }
+    lwork = (lapack_int)work_query;
+    work = (float*)LAPACKE_malloc( sizeof(float) * (size_t)MAX(1,lwork) );
+    if( work == NULL ) {
+        info = LAPACK_WORK_MEMORY_ERROR;
+        goto exit_level_1;
+    }
+    info = LAPACKE_sgesdd_work( matrix_layout, jobz, m, n, a, lda, s, u, ldu, vt,
+                                ldvt, work, lwork, iwork );
+    LAPACKE_free( work );
+exit_level_1:
+    LAPACKE_free( iwork );
+exit_level_0:
+    if( info == LAPACK_WORK_MEMORY_ERROR ) {
+        LAPACKE_xerbla( "LAPACKE_sgesdd", info );
+    }
+    return info;
+}
+
+lapack_int LAPACKE_dgesdd_work( int matrix_layout, char jobz, lapack_int m,
+                                lapack_int n, double* a, lapack_int lda,
+                                double* s, double* u, lapack_int ldu,
+                                double* vt, lapack_int ldvt, double* work,
+                                lapack_int lwork, lapack_int* iwork )
+{
+    lapack_int info = 0;
+    if( matrix_layout == LAPACK_COL_MAJOR ) {
+        LAPACK_dgesdd( &jobz, &m, &n, a, &lda, s, u, &ldu, vt, &ldvt, work,
+                       &lwork, iwork, &info );
+        if( info < 0 ) {
+            info = info - 1;
+        }
+    } else if( matrix_layout == LAPACK_ROW_MAJOR ) {
+        lapack_int nrows_u = ( LAPACKE_lsame( jobz, 'a' ) ||
+                             LAPACKE_lsame( jobz, 's' ) ||
+                             ( LAPACKE_lsame( jobz, 'o' ) && m<n ) ) ? m : 1;
+        lapack_int ncols_u = ( LAPACKE_lsame( jobz, 'a' ) ||
+                             ( LAPACKE_lsame( jobz, 'o' ) && m<n ) ) ? m :
+                             ( LAPACKE_lsame( jobz, 's' ) ? MIN(m,n) : 1 );
+        lapack_int nrows_vt = ( LAPACKE_lsame( jobz, 'a' ) ||
+                              ( LAPACKE_lsame( jobz, 'o' ) && m>=n ) ) ? n :
+                              ( LAPACKE_lsame( jobz, 's' ) ? MIN(m,n) : 1 );
+        lapack_int ncols_vt = ( LAPACKE_lsame( jobz, 'a' ) ||
+                              LAPACKE_lsame( jobz, 's' ) ||
+                              ( LAPACKE_lsame( jobz, 'o' ) && m>=n ) ) ? n : 1;
+        lapack_int lda_t = MAX(1,m);
+        lapack_int ldu_t = MAX(1,nrows_u);
+        lapack_int ldvt_t = MAX(1,nrows_vt);
+        double* a_t = NULL;
+        double* u_t = NULL;
+        double* vt_t = NULL;
+        if( lda < n ) {
+            info = -6;
+            LAPACKE_xerbla( "LAPACKE_dgesdd_work", info );
+            return info;
+        }
+        if( ldu < ncols_u ) {
+            info = -9;
+            LAPACKE_xerbla( "LAPACKE_dgesdd_work", info );
+            return info;
+        }
+        if( ldvt < ncols_vt ) {
+            info = -11;
+            LAPACKE_xerbla( "LAPACKE_dgesdd_work", info );
+            return info;
+        }
+        if( lwork == -1 ) {
+            LAPACK_dgesdd( &jobz, &m, &n, a, &lda_t, s, u, &ldu_t, vt, &ldvt_t,
+                           work, &lwork, iwork, &info );
+            return (info < 0) ? (info - 1) : info;
+        }
+        a_t = (double*)LAPACKE_malloc( sizeof(double) * (size_t)lda_t * (size_t)MAX(1,n) );
+        if( a_t == NULL ) {
+            info = LAPACK_TRANSPOSE_MEMORY_ERROR;
+            goto exit_level_0;
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m<n) ) ) {
+            u_t = (double*)LAPACKE_malloc( sizeof(double) * (size_t)ldu_t * (size_t)MAX(1,ncols_u) );
+            if( u_t == NULL ) {
+                info = LAPACK_TRANSPOSE_MEMORY_ERROR;
+                goto exit_level_1;
+            }
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m>=n) ) ) {
+            vt_t = (double*)LAPACKE_malloc( sizeof(double) * (size_t)ldvt_t * (size_t)MAX(1,n) );
+            if( vt_t == NULL ) {
+                info = LAPACK_TRANSPOSE_MEMORY_ERROR;
+                goto exit_level_2;
+            }
+        }
+        LAPACKE_dge_trans( matrix_layout, m, n, a, lda, a_t, lda_t );
+        LAPACK_dgesdd( &jobz, &m, &n, a_t, &lda_t, s, u_t, &ldu_t, vt_t,
+                       &ldvt_t, work, &lwork, iwork, &info );
+        if( info < 0 ) {
+            info = info - 1;
+        }
+        LAPACKE_dge_trans( LAPACK_COL_MAJOR, m, n, a_t, lda_t, a, lda );
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m<n) ) ) {
+            LAPACKE_dge_trans( LAPACK_COL_MAJOR, nrows_u, ncols_u, u_t, ldu_t,
+                               u, ldu );
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m>=n) ) ) {
+            LAPACKE_dge_trans( LAPACK_COL_MAJOR, nrows_vt, n, vt_t, ldvt_t, vt,
+                               ldvt );
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m>=n) ) ) {
+            LAPACKE_free( vt_t );
+        }
+exit_level_2:
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m<n) ) ) {
+            LAPACKE_free( u_t );
+        }
+exit_level_1:
+        LAPACKE_free( a_t );
+exit_level_0:
+        if( info == LAPACK_TRANSPOSE_MEMORY_ERROR ) {
+            LAPACKE_xerbla( "LAPACKE_dgesdd_work", info );
+        }
+    } else {
+        info = -1;
+        LAPACKE_xerbla( "LAPACKE_dgesdd_work", info );
+    }
+    return info;
+}
+
+lapack_int LAPACKE_dgesdd( int matrix_layout, char jobz, lapack_int m,
+                           lapack_int n, double* a, lapack_int lda, double* s,
+                           double* u, lapack_int ldu, double* vt,
+                           lapack_int ldvt )
+{
+    lapack_int info = 0;
+    lapack_int lwork = -1;
+    lapack_int* iwork = NULL;
+    double* work = NULL;
+    double work_query;
+    if( matrix_layout != LAPACK_COL_MAJOR && matrix_layout != LAPACK_ROW_MAJOR ) {
+        LAPACKE_xerbla( "LAPACKE_dgesdd", -1 );
+        return -1;
+    }
+#ifndef LAPACK_DISABLE_NAN_CHECK
+    if( LAPACKE_get_nancheck() ) {
+        if( LAPACKE_dge_nancheck( matrix_layout, m, n, a, lda ) ) {
+            return -5;
+        }
+    }
+#endif
+    iwork = (lapack_int*)
+        LAPACKE_malloc( sizeof(lapack_int) * (size_t)MAX(1,8*MIN(m,n)) );
+    if( iwork == NULL ) {
+        info = LAPACK_WORK_MEMORY_ERROR;
+        goto exit_level_0;
+    }
+    info = LAPACKE_dgesdd_work( matrix_layout, jobz, m, n, a, lda, s, u, ldu, vt,
+                                ldvt, &work_query, lwork, iwork );
+    if( info != 0 ) {
+        goto exit_level_1;
+    }
+    lwork = (lapack_int)work_query;
+    work = (double*)LAPACKE_malloc( sizeof(double) * (size_t)MAX(1,lwork) );
+    if( work == NULL ) {
+        info = LAPACK_WORK_MEMORY_ERROR;
+        goto exit_level_1;
+    }
+    info = LAPACKE_dgesdd_work( matrix_layout, jobz, m, n, a, lda, s, u, ldu, vt,
+                                ldvt, work, lwork, iwork );
+    LAPACKE_free( work );
+exit_level_1:
+    LAPACKE_free( iwork );
+exit_level_0:
+    if( info == LAPACK_WORK_MEMORY_ERROR ) {
+        LAPACKE_xerbla( "LAPACKE_dgesdd", info );
+    }
+    return info;
+}
+
+lapack_int LAPACKE_cgesdd_work( int matrix_layout, char jobz, lapack_int m,
+                                lapack_int n, lapack_complex_float* a,
+                                lapack_int lda, float* s,
+                                lapack_complex_float* u, lapack_int ldu,
+                                lapack_complex_float* vt, lapack_int ldvt,
+                                lapack_complex_float* work, lapack_int lwork,
+                                float* rwork, lapack_int* iwork )
+{
+    lapack_int info = 0;
+    if( matrix_layout == LAPACK_COL_MAJOR ) {
+        LAPACK_cgesdd( &jobz, &m, &n, a, &lda, s, u, &ldu, vt, &ldvt, work,
+                       &lwork, rwork, iwork, &info );
+        if( info < 0 ) {
+            info = info - 1;
+        }
+    } else if( matrix_layout == LAPACK_ROW_MAJOR ) {
+        lapack_int nrows_u = ( LAPACKE_lsame( jobz, 'a' ) ||
+                             LAPACKE_lsame( jobz, 's' ) ||
+                             ( LAPACKE_lsame( jobz, 'o' ) && m<n ) ) ? m : 1;
+        lapack_int ncols_u = ( LAPACKE_lsame( jobz, 'a' ) ||
+                             ( LAPACKE_lsame( jobz, 'o' ) && m<n ) ) ? m :
+                             ( LAPACKE_lsame( jobz, 's' ) ? MIN(m,n) : 1 );
+        lapack_int nrows_vt = ( LAPACKE_lsame( jobz, 'a' ) ||
+                              ( LAPACKE_lsame( jobz, 'o' ) && m>=n ) ) ? n :
+                              ( LAPACKE_lsame( jobz, 's' ) ? MIN(m,n) : 1 );
+        lapack_int ncols_vt = ( LAPACKE_lsame( jobz, 'a' ) ||
+                              LAPACKE_lsame( jobz, 's' ) ||
+                              ( LAPACKE_lsame( jobz, 'o' ) && m>=n ) ) ? n : 1;
+        lapack_int lda_t = MAX(1,m);
+        lapack_int ldu_t = MAX(1,nrows_u);
+        lapack_int ldvt_t = MAX(1,nrows_vt);
+        lapack_complex_float* a_t = NULL;
+        lapack_complex_float* u_t = NULL;
+        lapack_complex_float* vt_t = NULL;
+        if( lda < n ) {
+            info = -6;
+            LAPACKE_xerbla( "LAPACKE_cgesdd_work", info );
+            return info;
+        }
+        if( ldu < ncols_u ) {
+            info = -9;
+            LAPACKE_xerbla( "LAPACKE_cgesdd_work", info );
+            return info;
+        }
+        if( ldvt < ncols_vt ) {
+            info = -11;
+            LAPACKE_xerbla( "LAPACKE_cgesdd_work", info );
+            return info;
+        }
+        if( lwork == -1 ) {
+            LAPACK_cgesdd( &jobz, &m, &n, a, &lda_t, s, u, &ldu_t, vt, &ldvt_t,
+                           work, &lwork, rwork, iwork, &info );
+            return (info < 0) ? (info - 1) : info;
+        }
+        a_t = (lapack_complex_float*)
+            LAPACKE_malloc( sizeof(lapack_complex_float) * (size_t)lda_t * (size_t)MAX(1,n) );
+        if( a_t == NULL ) {
+            info = LAPACK_TRANSPOSE_MEMORY_ERROR;
+            goto exit_level_0;
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m<n) ) ) {
+            u_t = (lapack_complex_float*)
+                LAPACKE_malloc( sizeof(lapack_complex_float) *
+                                (size_t)ldu_t * (size_t)MAX(1,ncols_u) );
+            if( u_t == NULL ) {
+                info = LAPACK_TRANSPOSE_MEMORY_ERROR;
+                goto exit_level_1;
+            }
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m>=n) ) ) {
+            vt_t = (lapack_complex_float*)
+                LAPACKE_malloc( sizeof(lapack_complex_float) *
+                                (size_t)ldvt_t * (size_t)MAX(1,n) );
+            if( vt_t == NULL ) {
+                info = LAPACK_TRANSPOSE_MEMORY_ERROR;
+                goto exit_level_2;
+            }
+        }
+        LAPACKE_cge_trans( matrix_layout, m, n, a, lda, a_t, lda_t );
+        LAPACK_cgesdd( &jobz, &m, &n, a_t, &lda_t, s, u_t, &ldu_t, vt_t,
+                       &ldvt_t, work, &lwork, rwork, iwork, &info );
+        if( info < 0 ) {
+            info = info - 1;
+        }
+        LAPACKE_cge_trans( LAPACK_COL_MAJOR, m, n, a_t, lda_t, a, lda );
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m<n) ) ) {
+            LAPACKE_cge_trans( LAPACK_COL_MAJOR, nrows_u, ncols_u, u_t, ldu_t,
+                               u, ldu );
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m>=n) ) ) {
+            LAPACKE_cge_trans( LAPACK_COL_MAJOR, nrows_vt, n, vt_t, ldvt_t, vt,
+                               ldvt );
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m>=n) ) ) {
+            LAPACKE_free( vt_t );
+        }
+exit_level_2:
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m<n) ) ) {
+            LAPACKE_free( u_t );
+        }
+exit_level_1:
+        LAPACKE_free( a_t );
+exit_level_0:
+        if( info == LAPACK_TRANSPOSE_MEMORY_ERROR ) {
+            LAPACKE_xerbla( "LAPACKE_cgesdd_work", info );
+        }
+    } else {
+        info = -1;
+        LAPACKE_xerbla( "LAPACKE_cgesdd_work", info );
+    }
+    return info;
+}
+
+lapack_int LAPACKE_cgesdd( int matrix_layout, char jobz, lapack_int m,
+                           lapack_int n, lapack_complex_float* a,
+                           lapack_int lda, float* s, lapack_complex_float* u,
+                           lapack_int ldu, lapack_complex_float* vt,
+                           lapack_int ldvt )
+{
+    lapack_int info = 0;
+    lapack_int lwork = -1;
+    size_t lrwork;
+    lapack_int* iwork = NULL;
+    float* rwork = NULL;
+    lapack_complex_float* work = NULL;
+    lapack_complex_float work_query;
+    if( matrix_layout != LAPACK_COL_MAJOR && matrix_layout != LAPACK_ROW_MAJOR ) {
+        LAPACKE_xerbla( "LAPACKE_cgesdd", -1 );
+        return -1;
+    }
+#ifndef LAPACK_DISABLE_NAN_CHECK
+    if( LAPACKE_get_nancheck() ) {
+        if( LAPACKE_cge_nancheck( matrix_layout, m, n, a, lda ) ) {
+            return -5;
+        }
+    }
+#endif
+    if( LAPACKE_lsame( jobz, 'n' ) ) {
+        lrwork = (size_t)MAX(1, 7*(size_t)MIN(m,n));
+    } else {
+        size_t mn = (size_t)MIN(m,n);
+        size_t mx = (size_t)MAX(m,n);
+        size_t term1 = 5*mn + 7;
+        size_t term2 = 2*mx + 2*mn + 1;
+        lrwork = MAX((size_t)1, mn * MAX(term1, term2));
+    }
+    iwork = (lapack_int*)
+        LAPACKE_malloc( sizeof(lapack_int) * (size_t)MAX(1,8*MIN(m,n)) );
+    if( iwork == NULL ) {
+        info = LAPACK_WORK_MEMORY_ERROR;
+        goto exit_level_0;
+    }
+    rwork = (float*)LAPACKE_malloc( sizeof(float) * lrwork );
+    if( rwork == NULL ) {
+        info = LAPACK_WORK_MEMORY_ERROR;
+        goto exit_level_1;
+    }
+    info = LAPACKE_cgesdd_work( matrix_layout, jobz, m, n, a, lda, s, u, ldu, vt,
+                                ldvt, &work_query, lwork, rwork, iwork );
+    if( info != 0 ) {
+        goto exit_level_2;
+    }
+    lwork = LAPACK_C2INT( work_query );
+    work = (lapack_complex_float*)
+        LAPACKE_malloc( sizeof(lapack_complex_float) * (size_t)MAX(1,lwork) );
+    if( work == NULL ) {
+        info = LAPACK_WORK_MEMORY_ERROR;
+        goto exit_level_2;
+    }
+    info = LAPACKE_cgesdd_work( matrix_layout, jobz, m, n, a, lda, s, u, ldu, vt,
+                                ldvt, work, lwork, rwork, iwork );
+    LAPACKE_free( work );
+exit_level_2:
+    LAPACKE_free( rwork );
+exit_level_1:
+    LAPACKE_free( iwork );
+exit_level_0:
+    if( info == LAPACK_WORK_MEMORY_ERROR ) {
+        LAPACKE_xerbla( "LAPACKE_cgesdd", info );
+    }
+    return info;
+}
+
+lapack_int LAPACKE_zgesdd_work( int matrix_layout, char jobz, lapack_int m,
+                                lapack_int n, lapack_complex_double* a,
+                                lapack_int lda, double* s,
+                                lapack_complex_double* u, lapack_int ldu,
+                                lapack_complex_double* vt, lapack_int ldvt,
+                                lapack_complex_double* work, lapack_int lwork,
+                                double* rwork, lapack_int* iwork )
+{
+    lapack_int info = 0;
+    if( matrix_layout == LAPACK_COL_MAJOR ) {
+        LAPACK_zgesdd( &jobz, &m, &n, a, &lda, s, u, &ldu, vt, &ldvt, work,
+                       &lwork, rwork, iwork, &info );
+        if( info < 0 ) {
+            info = info - 1;
+        }
+    } else if( matrix_layout == LAPACK_ROW_MAJOR ) {
+        lapack_int nrows_u = ( LAPACKE_lsame( jobz, 'a' ) ||
+                             LAPACKE_lsame( jobz, 's' ) ||
+                             ( LAPACKE_lsame( jobz, 'o' ) && m<n ) ) ? m : 1;
+        lapack_int ncols_u = ( LAPACKE_lsame( jobz, 'a' ) ||
+                             ( LAPACKE_lsame( jobz, 'o' ) && m<n ) ) ? m :
+                             ( LAPACKE_lsame( jobz, 's' ) ? MIN(m,n) : 1 );
+        lapack_int nrows_vt = ( LAPACKE_lsame( jobz, 'a' ) ||
+                              ( LAPACKE_lsame( jobz, 'o' ) && m>=n ) ) ? n :
+                              ( LAPACKE_lsame( jobz, 's' ) ? MIN(m,n) : 1 );
+        lapack_int ncols_vt = ( LAPACKE_lsame( jobz, 'a' ) ||
+                              LAPACKE_lsame( jobz, 's' ) ||
+                              ( LAPACKE_lsame( jobz, 'o' ) && m>=n ) ) ? n : 1;
+        lapack_int lda_t = MAX(1,m);
+        lapack_int ldu_t = MAX(1,nrows_u);
+        lapack_int ldvt_t = MAX(1,nrows_vt);
+        lapack_complex_double* a_t = NULL;
+        lapack_complex_double* u_t = NULL;
+        lapack_complex_double* vt_t = NULL;
+        if( lda < n ) {
+            info = -6;
+            LAPACKE_xerbla( "LAPACKE_zgesdd_work", info );
+            return info;
+        }
+        if( ldu < ncols_u ) {
+            info = -9;
+            LAPACKE_xerbla( "LAPACKE_zgesdd_work", info );
+            return info;
+        }
+        if( ldvt < ncols_vt ) {
+            info = -11;
+            LAPACKE_xerbla( "LAPACKE_zgesdd_work", info );
+            return info;
+        }
+        if( lwork == -1 ) {
+            LAPACK_zgesdd( &jobz, &m, &n, a, &lda_t, s, u, &ldu_t, vt, &ldvt_t,
+                           work, &lwork, rwork, iwork, &info );
+            return (info < 0) ? (info - 1) : info;
+        }
+        a_t = (lapack_complex_double*)
+            LAPACKE_malloc( sizeof(lapack_complex_double) * (size_t)lda_t * (size_t)MAX(1,n) );
+        if( a_t == NULL ) {
+            info = LAPACK_TRANSPOSE_MEMORY_ERROR;
+            goto exit_level_0;
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m<n) ) ) {
+            u_t = (lapack_complex_double*)
+                LAPACKE_malloc( sizeof(lapack_complex_double) *
+                                (size_t)ldu_t * (size_t)MAX(1,ncols_u) );
+            if( u_t == NULL ) {
+                info = LAPACK_TRANSPOSE_MEMORY_ERROR;
+                goto exit_level_1;
+            }
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m>=n) ) ) {
+            vt_t = (lapack_complex_double*)
+                LAPACKE_malloc( sizeof(lapack_complex_double) *
+                                (size_t)ldvt_t * (size_t)MAX(1,n) );
+            if( vt_t == NULL ) {
+                info = LAPACK_TRANSPOSE_MEMORY_ERROR;
+                goto exit_level_2;
+            }
+        }
+        LAPACKE_zge_trans( matrix_layout, m, n, a, lda, a_t, lda_t );
+        LAPACK_zgesdd( &jobz, &m, &n, a_t, &lda_t, s, u_t, &ldu_t, vt_t,
+                       &ldvt_t, work, &lwork, rwork, iwork, &info );
+        if( info < 0 ) {
+            info = info - 1;
+        }
+        LAPACKE_zge_trans( LAPACK_COL_MAJOR, m, n, a_t, lda_t, a, lda );
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m<n) ) ) {
+            LAPACKE_zge_trans( LAPACK_COL_MAJOR, nrows_u, ncols_u, u_t, ldu_t,
+                               u, ldu );
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m>=n) ) ) {
+            LAPACKE_zge_trans( LAPACK_COL_MAJOR, nrows_vt, n, vt_t, ldvt_t, vt,
+                               ldvt );
+        }
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m>=n) ) ) {
+            LAPACKE_free( vt_t );
+        }
+exit_level_2:
+        if( LAPACKE_lsame( jobz, 'a' ) || LAPACKE_lsame( jobz, 's' ) ||
+            ( LAPACKE_lsame( jobz, 'o' ) && (m<n) ) ) {
+            LAPACKE_free( u_t );
+        }
+exit_level_1:
+        LAPACKE_free( a_t );
+exit_level_0:
+        if( info == LAPACK_TRANSPOSE_MEMORY_ERROR ) {
+            LAPACKE_xerbla( "LAPACKE_zgesdd_work", info );
+        }
+    } else {
+        info = -1;
+        LAPACKE_xerbla( "LAPACKE_zgesdd_work", info );
+    }
+    return info;
+}
+
+lapack_int LAPACKE_zgesdd( int matrix_layout, char jobz, lapack_int m,
+                           lapack_int n, lapack_complex_double* a,
+                           lapack_int lda, double* s, lapack_complex_double* u,
+                           lapack_int ldu, lapack_complex_double* vt,
+                           lapack_int ldvt )
+{
+    lapack_int info = 0;
+    lapack_int lwork = -1;
+    size_t lrwork;
+    lapack_int* iwork = NULL;
+    double* rwork = NULL;
+    lapack_complex_double* work = NULL;
+    lapack_complex_double work_query;
+    if( matrix_layout != LAPACK_COL_MAJOR && matrix_layout != LAPACK_ROW_MAJOR ) {
+        LAPACKE_xerbla( "LAPACKE_zgesdd", -1 );
+        return -1;
+    }
+#ifndef LAPACK_DISABLE_NAN_CHECK
+    if( LAPACKE_get_nancheck() ) {
+        if( LAPACKE_zge_nancheck( matrix_layout, m, n, a, lda ) ) {
+            return -5;
+        }
+    }
+#endif
+    if( LAPACKE_lsame( jobz, 'n' ) ) {
+        lrwork = (size_t)MAX(1, 7*(size_t)MIN(m,n));
+    } else {
+        size_t mn = (size_t)MIN(m,n);
+        size_t mx = (size_t)MAX(m,n);
+        size_t term1 = 5*mn + 7;
+        size_t term2 = 2*mx + 2*mn + 1;
+        lrwork = MAX((size_t)1, mn * MAX(term1, term2));
+    }
+    iwork = (lapack_int*)
+        LAPACKE_malloc( sizeof(lapack_int) * (size_t)MAX(1,8*MIN(m,n)) );
+    if( iwork == NULL ) {
+        info = LAPACK_WORK_MEMORY_ERROR;
+        goto exit_level_0;
+    }
+    rwork = (double*)LAPACKE_malloc( sizeof(double) * lrwork );
+    if( rwork == NULL ) {
+        info = LAPACK_WORK_MEMORY_ERROR;
+        goto exit_level_1;
+    }
+    info = LAPACKE_zgesdd_work( matrix_layout, jobz, m, n, a, lda, s, u, ldu, vt,
+                                ldvt, &work_query, lwork, rwork, iwork );
+    if( info != 0 ) {
+        goto exit_level_2;
+    }
+    lwork = LAPACK_Z2INT( work_query );
+    work = (lapack_complex_double*)
+        LAPACKE_malloc( sizeof(lapack_complex_double) * (size_t)MAX(1,lwork) );
+    if( work == NULL ) {
+        info = LAPACK_WORK_MEMORY_ERROR;
+        goto exit_level_2;
+    }
+    info = LAPACKE_zgesdd_work( matrix_layout, jobz, m, n, a, lda, s, u, ldu, vt,
+                                ldvt, work, lwork, rwork, iwork );
+    LAPACKE_free( work );
+exit_level_2:
+    LAPACKE_free( rwork );
+exit_level_1:
+    LAPACKE_free( iwork );
+exit_level_0:
+    if( info == LAPACK_WORK_MEMORY_ERROR ) {
+        LAPACKE_xerbla( "LAPACKE_zgesdd", info );
     }
     return info;
 }

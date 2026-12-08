@@ -78,13 +78,13 @@ void main() {
         return val;
       });
 
-      final dtObj = dt;
+      final dtObj = dt.asAnySpec;
       if (strided) {
         final flatArr = NDArray.fromList(rawList, [size * 2], dtObj);
         final sliced = flatArr[Slice(step: 2)];
         return sliced.reshape(shape);
       } else {
-        return NDArray.fromList(rawList, shape, (dtObj as DType<AnySpec>));
+        return NDArray.fromList(rawList, shape, dtObj);
       }
     }
 
@@ -98,13 +98,13 @@ void main() {
         size * (strided ? 2 : 1),
         (i) => ((i % 5) + 1),
       );
-      final dtNum = dt;
+      final dtNum = dt.asAnySpec;
       if (strided) {
         final flatArr = NDArray.fromList(rawList, [size * 2], dtNum);
         final sliced = flatArr[Slice(step: 2)];
         return sliced.reshape(shape);
       } else {
-        return NDArray.fromList(rawList, shape, (dtNum as DType<AnySpec>));
+        return NDArray.fromList(rawList, shape, dtNum);
       }
     }
 
@@ -316,7 +316,7 @@ void main() {
                   final resHeavi = heaviside(a, b);
                   expect(resHeavi.shape, [2, 3]);
 
-                  final resCopy = copysign(a, b);
+                  final resCopy = copySign(a, b);
                   expect(resCopy.shape, [2, 3]);
 
                   final resHypot = hypot(a, b);
@@ -404,7 +404,7 @@ void main() {
     });
 
     test(
-      'All 15 DTypes unary math and reductions (flat, axis 0, axis 1, keepdims)',
+      'All 15 DTypes unary math and reductions (flat, axis 0, axis 1, keepDims)',
       () {
         NDArray.scope(() {
           for (final dt in numericDTypes) {
@@ -452,7 +452,7 @@ void main() {
               final sumAxis0 = sum(a, axis: 0);
               expect(sumAxis0.shape, [4]);
 
-              final sumAxis1 = sum(a, axis: 1, keepdims: true);
+              final sumAxis1 = sum(a, axis: 1, keepDims: true);
               expect(sumAxis1.shape, [3, 1]);
 
               final prodFlat = prod(a);

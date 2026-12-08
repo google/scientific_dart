@@ -86,7 +86,7 @@ void main() {
           );
           expect(res1D.shape, equals([5]));
           expect([
-            for (var i = 0; i < 5; i++) res1D[[i]].toDouble(),
+            for (var i = 0; i < 5; i++) res1D[[i]].scalar.toDouble(),
           ], equals([7.0, 7.0, 9.0, 9.0, 9.0]));
 
           // 2D [0, 2] padded with [(1, 1), (1, 1)] and constants [(10, 11), (20, 21)]:
@@ -101,10 +101,10 @@ void main() {
           );
           expect(res2D.shape, equals([2, 4]));
           expect([
-            for (var c = 0; c < 4; c++) res2D[[0, c]].toDouble(),
+            for (var c = 0; c < 4; c++) res2D[[0, c]].scalar.toDouble(),
           ], equals([20.0, 10.0, 10.0, 21.0]));
           expect([
-            for (var c = 0; c < 4; c++) res2D[[1, c]].toDouble(),
+            for (var c = 0; c < 4; c++) res2D[[1, c]].scalar.toDouble(),
           ], equals([20.0, 11.0, 11.0, 21.0]));
         });
       },
@@ -171,8 +171,8 @@ void main() {
             for (var j = 0; j < 3; j++) {
               for (var k = 0; k < 3; k++) {
                 expect(
-                  actual[[i, j, k]].toDouble(),
-                  equals(expected[[i, j, k]].toDouble()),
+                  actual[[i, j, k]].scalar,
+                  equals(expected[[i, j, k]].scalar.toDouble()),
                   reason: 'Mismatch at [$i, $j, $k]',
                 );
               }
@@ -222,8 +222,8 @@ void main() {
             for (var j = 0; j < actual.shape[1]; j++) {
               for (var k = 0; k < actual.shape[2]; k++) {
                 expect(
-                  actual[[i, j, k]].toDouble(),
-                  equals(expected[[i, j, k]].toDouble()),
+                  actual[[i, j, k]].scalar,
+                  equals(expected[[i, j, k]].scalar.toDouble()),
                   reason: 'Mismatch at [$i, $j, $k]',
                 );
               }
@@ -234,21 +234,21 @@ void main() {
     );
   });
 
-  group('Issue #2: reduceatUfunc Index Bounds Validation & Normalization', () {
+  group('Issue #2: reduceAtUfunc Index Bounds Validation & Normalization', () {
     test(
-      'reduceat throws RangeError when indices is non-empty on an empty axis',
+      'reduceAt throws RangeError when indices is non-empty on an empty axis',
       () {
         NDArray.scope(() {
           final empty1D = NDArray<Float64>.zeros([0], DType.float64);
           final indices = NDArray.fromList([0], [1], DType.int64);
           expect(
-            () => empty1D.reduceat(indices, op: BinaryOp.add),
+            () => empty1D.reduceAt(indices, op: BinaryOp.add),
             throwsRangeError,
           );
 
           final emptyAxis1 = NDArray<Float64>.zeros([2, 0], DType.float64);
           expect(
-            () => emptyAxis1.reduceat(indices, op: BinaryOp.add, axis: 1),
+            () => emptyAxis1.reduceAt(indices, op: BinaryOp.add, axis: 1),
             throwsRangeError,
           );
         });
@@ -256,7 +256,7 @@ void main() {
     );
 
     test(
-      'reduceat throws RangeError on out-of-bounds positive or negative indices',
+      'reduceAt throws RangeError on out-of-bounds positive or negative indices',
       () {
         NDArray.scope(() {
           final a1D = NDArray<Float64>.fromList(
@@ -268,11 +268,11 @@ void main() {
           final oobNeg = NDArray.fromList([-5, 1], [2], DType.int64);
 
           expect(
-            () => a1D.reduceat(oobPos, op: BinaryOp.add),
+            () => a1D.reduceAt(oobPos, op: BinaryOp.add),
             throwsRangeError,
           );
           expect(
-            () => a1D.reduceat(oobNeg, op: BinaryOp.add),
+            () => a1D.reduceAt(oobNeg, op: BinaryOp.add),
             throwsRangeError,
           );
 
@@ -280,11 +280,11 @@ void main() {
           final oob2DPos = NDArray.fromList([0, 2], [2], DType.int64);
           final oob2DNeg = NDArray.fromList([-3, 0], [2], DType.int64);
           expect(
-            () => a2D.reduceat(oob2DPos, op: BinaryOp.add, axis: 1),
+            () => a2D.reduceAt(oob2DPos, op: BinaryOp.add, axis: 1),
             throwsRangeError,
           );
           expect(
-            () => a2D.reduceat(oob2DNeg, op: BinaryOp.add, axis: 0),
+            () => a2D.reduceAt(oob2DNeg, op: BinaryOp.add, axis: 0),
             throwsRangeError,
           );
         });
@@ -292,7 +292,7 @@ void main() {
     );
 
     test(
-      'reduceat normalizes valid negative indices without mutating indices',
+      'reduceAt normalizes valid negative indices without mutating indices',
       () {
         NDArray.scope(() {
           final a1D = NDArray<Float64>.fromList(
@@ -303,23 +303,23 @@ void main() {
           final negIndices = NDArray.fromList([-4, -2], [2], DType.int64);
           final posIndices = NDArray.fromList([1, 3], [2], DType.int64);
 
-          final resNeg = a1D.reduceat(negIndices, op: BinaryOp.add);
-          final resPos = a1D.reduceat(posIndices, op: BinaryOp.add);
+          final resNeg = a1D.reduceAt(negIndices, op: BinaryOp.add);
+          final resPos = a1D.reduceAt(posIndices, op: BinaryOp.add);
 
           expect(
             [
-              resNeg[[0]].toDouble(),
-              resNeg[[1]].toDouble(),
+              resNeg[[0]].scalar,
+              resNeg[[1]].scalar,
             ],
             equals([
-              resPos[[0]].toDouble(),
-              resPos[[1]].toDouble(),
+              resPos[[0]].scalar,
+              resPos[[1]].scalar,
             ]),
           );
           // Ensure negIndices was not mutated in-place
           expect([
-            negIndices[[0]],
-            negIndices[[1]],
+            negIndices[[0]].scalar,
+            negIndices[[1]].scalar,
           ], equals([-4, -2]));
         });
       },
@@ -370,7 +370,7 @@ void main() {
 
         a.at(idx, bInt32, op: BinaryOp.add);
         expect([
-          for (var i = 0; i < 4; i++) a[[i]].toDouble(),
+          for (var i = 0; i < 4; i++) a[[i]].scalar,
         ], equals([1.0, 12.0, 3.0, 24.0]));
       });
     });
@@ -392,10 +392,10 @@ void main() {
         );
         a.at(idx, rowB, op: BinaryOp.add);
         expect([
-          for (var c = 0; c < 3; c++) a[[1, c]].toDouble(),
+          for (var c = 0; c < 3; c++) a[[1, c]].scalar,
         ], equals([1.0, 2.0, 3.0]));
         expect([
-          for (var c = 0; c < 3; c++) a[[3, c]].toDouble(),
+          for (var c = 0; c < 3; c++) a[[3, c]].scalar,
         ], equals([1.0, 2.0, 3.0]));
 
         // Broadcast [2, 1] across 3 columns
@@ -406,10 +406,10 @@ void main() {
         );
         a.at(idx, colB, op: BinaryOp.add);
         expect([
-          for (var c = 0; c < 3; c++) a[[1, c]].toDouble(),
+          for (var c = 0; c < 3; c++) a[[1, c]].scalar,
         ], equals([11.0, 12.0, 13.0]));
         expect([
-          for (var c = 0; c < 3; c++) a[[3, c]].toDouble(),
+          for (var c = 0; c < 3; c++) a[[3, c]].scalar,
         ], equals([21.0, 22.0, 23.0]));
       });
     });
@@ -430,7 +430,7 @@ void main() {
         final idx = NDArray.fromList([1, 2, 0], [3], DType.int64);
         a.at(idx, a, op: BinaryOp.add);
         expect([
-          for (var i = 0; i < 3; i++) a[[i]].toDouble(),
+          for (var i = 0; i < 3; i++) a[[i]].scalar,
         ], equals([4.0, 3.0, 5.0]));
       });
     });

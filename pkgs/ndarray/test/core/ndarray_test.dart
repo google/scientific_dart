@@ -765,13 +765,13 @@ void main() {
           2,
           2,
         ], DType.float64);
-        expect(a[[0, 0]], 1.0);
-        expect(a[[0, 1]], 2.0);
-        expect(a[[1, 0]], 3.0);
-        expect(a[[1, 1]], 4.0);
+        expect(a[[0, 0]].scalar, 1.0);
+        expect(a[[0, 1]].scalar, 2.0);
+        expect(a[[1, 0]].scalar, 3.0);
+        expect(a[[1, 1]].scalar, 4.0);
 
         a[[0, 0]] = 10.0;
-        expect(a[[0, 0]], 10.0);
+        expect(a[[0, 0]].scalar, 10.0);
       }),
     );
 
@@ -876,7 +876,7 @@ void main() {
           4,
         ], DType.float64);
         final mask = a > 2.0;
-        final b = a.slice([Mask(BooleanMask(mask))]);
+        final b = a.slice([Mask(mask)]);
         expect(b.shape, [2]);
         expect(b.toList(), [3.0, 4.0]);
       }),
@@ -889,7 +889,7 @@ void main() {
           4,
         ], DType.float64);
         final mask = a > 2.0;
-        final b = a.slice([Mask(BooleanMask(mask))]);
+        final b = a.slice([Mask(mask)]);
         b.data[0] = 10.0;
         expect(a.data[2], 3.0); // Original should not change!
       }),
@@ -1171,7 +1171,7 @@ void main() {
         final b = NDArray.fromList([10.0, 20.0], [2], DType.float64);
 
         expect(() => add(a.asAnySpec, b.asAnySpec), throwsArgumentError);
-        final c = add(a, b.astype(DType.complex128));
+        final c = add(a, b.asType(DType.complex128));
         expect(c.shape, [2]);
         expect(c.data[0], Complex(11.0, 2.0));
         expect(c.data[1], Complex(23.0, 4.0));
@@ -1259,7 +1259,8 @@ void main() {
         'operator [] fancy index parameter checks',
         () => NDArray.scope(() {
           final a = NDArray.zeros([2, 3], DType.float64);
-          expect(() => a[[0]], throwsArgumentError);
+          expect(a[[0]].shape, [3]);
+          expect(() => a[[0, 1, 2]], throwsArgumentError);
 
           final badMask = NDArray<Boolean>.zeros([2, 2], DType.boolean);
           expect(() => a[badMask], throwsArgumentError);
@@ -1764,7 +1765,7 @@ void main() {
 
   group('Empty arrays', () {
     test(
-      'shapes [0], [3, 0], [0, 4, 2]: properties, transpose, astype, NDIter',
+      'shapes [0], [3, 0], [0, 4, 2]: properties, transpose, asType, NDIter',
       () => NDArray.scope(() {
         final e1 = NDArray.zeros([0], DType.float64);
         final e2 = NDArray.zeros([3, 0], DType.int32);
@@ -1775,7 +1776,7 @@ void main() {
         expect(e2.size, equals(0));
         expect(e2.transposed.shape, equals([0, 3]));
         expect(e3.size, equals(0));
-        expect(e1.astype(DType.int64).shape, equals([0]));
+        expect(e1.asType(DType.int64).shape, equals([0]));
 
         final it = NDIter(e2);
         expect(it.moveNext(), isFalse);
@@ -1791,7 +1792,7 @@ void main() {
       () => NDArray.scope(() {
         final base = NDArray.fromList([0, 1, 2, 3], [2, 2], DType.int64);
         for (final dt in DType.values) {
-          final a = base.astype(dt);
+          final a = base.asType(dt);
           final t = a.transposed;
           expect(t.isContiguous, isFalse);
           final c = t.copy();

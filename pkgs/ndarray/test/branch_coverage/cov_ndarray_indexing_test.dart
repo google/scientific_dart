@@ -235,21 +235,27 @@ void main() {
           bArr2.setByMaskScalar(bArr2, false);
           expect(bArr2.toList(), [false, false]);
 
-          a.setByMaskScalar(m2, NDArray.scalar(3.0, dtype: DType.float64));
+          (a as NDArray<DTypeTag>).setByMaskScalar(
+            m2,
+            NDArray.scalar(3.0, dtype: DType.float64),
+          );
           expect(a.toList(), [3.0, 0.0, 0.0, 3.0]);
-          expect(() => a.setByMaskScalar(m2, v), throwsArgumentError);
+          expect(
+            () => (a as NDArray<DTypeTag>).setByMaskScalar(m2, v),
+            throwsArgumentError,
+          );
 
           final iArr = NDArray.fromList([1, 0], [2], DType.int64);
           iArr.setIndicesScalar(iArr, 5);
           expect(iArr.toList(), [5, 5]);
 
-          iArr.setIndicesScalar(
+          (iArr as NDArray<DTypeTag>).setIndicesScalar(
             NDArray.fromList([0], [1], DType.int64),
             NDArray.scalar(9, dtype: DType.int64),
           );
           expect(iArr.toList(), [9, 5]);
           expect(
-            () => iArr.setIndicesScalar(
+            () => (iArr as NDArray<DTypeTag>).setIndicesScalar(
               NDArray.fromList([0], [1], DType.int64),
               NDArray.fromList([1, 2], [2], DType.int64),
             ),
@@ -314,15 +320,14 @@ void main() {
           [3],
           DType.int64,
         ).slice([const Slice(step: 2)]);
-        expect((a[stridedIdx] as NDArray).shape, [2, 3]);
+        expect(a[stridedIdx].shape, [2, 3]);
 
-        expect((a[[<int>[], const Slice.all()]] as NDArray).shape, [0, 3]);
+        expect(a[[<int>[], const Slice.all()]].shape, [0, 3]);
         expect(
-          (a[[
-                    [true, false],
-                    const Slice.all(),
-                  ]]
-                  as NDArray)
+          a[[
+                [true, false],
+                const Slice.all(),
+              ]]
               .shape,
           [1, 3],
         );
@@ -334,13 +339,12 @@ void main() {
         expect(a.getCell([0, 0]), 99.0);
 
         final m1d = NDArray.fromList([false, true], [2], DType.boolean);
-        expect((a[[m1d, const Slice.all()]] as NDArray).shape, [1, 3]);
+        expect(a[[m1d, const Slice.all()]].shape, [1, 3]);
         expect(
-          (a[[
-                    NDArray.fromList([0], [1], DType.int32),
-                    const Slice.all(),
-                  ]]
-                  as NDArray)
+          a[[
+                NDArray.fromList([0], [1], DType.int32),
+                const Slice.all(),
+              ]]
               .shape,
           [1, 3],
         );
@@ -351,8 +355,8 @@ void main() {
               ]],
           throwsArgumentError,
         );
-        expect((a[BooleanMask(m1d)] as NDArray).shape, [1, 3]);
-        a[BooleanMask(m1d)] = 42.0;
+        expect(a[Mask(m1d)].shape, [1, 3]);
+        a[Mask(m1d)] = 42.0;
         expect(a.getCell([1, 0]), 42.0);
 
         final m1dWrong = NDArray.fromList(
@@ -360,11 +364,8 @@ void main() {
           [3],
           DType.boolean,
         );
-        expect(() => a[BooleanMask(m1dWrong)] = 1.0, throwsArgumentError);
-        expect(
-          () => a.slice([Mask(BooleanMask(m1dWrong))]),
-          throwsArgumentError,
-        );
+        expect(() => a[Mask(m1dWrong)] = 1.0, throwsArgumentError);
+        expect(() => a.slice([Mask(m1dWrong)]), throwsArgumentError);
         expect(
           () => a.slice([const Index(0), const Index(0), const Index(0)]),
           throwsArgumentError,
@@ -401,7 +402,7 @@ void main() {
             10.0;
         expect(a.getCell([0, 0]), 10.0);
 
-        expect((a[m1d] as NDArray).shape, [1, 3]);
+        expect(a[m1d].shape, [1, 3]);
         expect(a.applyMask(m1d).shape, [1, 3]);
         expect(() => a.applyMask(m1dWrong), throwsArgumentError);
         expect(
@@ -415,15 +416,23 @@ void main() {
         expect(a.getCell([1, 0]), 77.0);
         expect(() => a[m1dWrong] = 1.0, throwsArgumentError);
 
-        a[0] = NDArray.fromList([1.0, 2.0, 3.0], [1, 3], DType.float64);
+        a[Indices([0])] = NDArray.fromList(
+          [1.0, 2.0, 3.0],
+          [1, 3],
+          DType.float64,
+        );
         expect(a.getCell([0, 1]), 2.0);
+        expect(
+          () => a[0] = NDArray.fromList([1.0, 2.0, 3.0], [1, 3], DType.float64),
+          throwsArgumentError,
+        );
         a[0] = NDArray.fromList([4.0, 5.0, 6.0], [3], DType.float64);
         expect(a.getCell([0, 1]), 5.0);
 
         final v1d = NDArray.zeros([4], DType.float64);
-        v1d[[0, 2]] = NDArray.fromList([8.0, 9.0], [2], DType.float64);
+        v1d[Indices([0, 2])] = NDArray.fromList([8.0, 9.0], [2], DType.float64);
         expect(v1d.toList(), [8.0, 0.0, 9.0, 0.0]);
-        v1d[[1, 3]] = NDArray.fromList([3.0], [1], DType.float64);
+        v1d[Indices([1, 3])] = NDArray.fromList([3.0], [1], DType.float64);
         expect(v1d.toList(), [8.0, 3.0, 9.0, 3.0]);
 
         final fullMask = NDArray.fromList(
@@ -443,7 +452,7 @@ void main() {
     });
 
     test(
-      'scalar wrapping, comparisons, bitwise/shift specs, squeeze, moveaxis',
+      'scalar wrapping, comparisons, bitwise/shift specs, squeeze, moveAxis',
       () {
         NDArray.scope(() {
           final u16 = NDArray.fromList([1, 2], [2], DType.uint16);
@@ -510,9 +519,9 @@ void main() {
           expect(() => m.squeeze(axis: [99]), throwsRangeError);
           expect(() => m.squeeze(axis: [0]), throwsArgumentError);
           expect(() => m.squeeze(axis: 'bad'), throwsArgumentError);
-          expect(() => m.moveaxis(0, [0]), throwsArgumentError);
-          expect(() => m.moveaxis(99, 0), throwsRangeError);
-          expect(() => m.moveaxis(0, 99), throwsRangeError);
+          expect(() => m.moveAxis(0, [0]), throwsArgumentError);
+          expect(() => m.moveAxis(99, 0), throwsRangeError);
+          expect(() => m.moveAxis(0, 99), throwsRangeError);
         });
       },
     );
@@ -622,7 +631,7 @@ void main() {
   });
 
   group('Indexing Operations Branch Coverage', () {
-    test('take_along_axis & put_along_axis validation and edge cases', () {
+    test('takeAlongAxis & putAlongAxis validation and edge cases', () {
       NDArray.scope(() {
         final a = NDArray.fromList([10.0, 20.0, 30.0], [3], DType.float64);
         final idx = NDArray.fromList([0, 2], [2], DType.int64);
@@ -630,12 +639,12 @@ void main() {
         final s0 = NDArray.scalar(1.0, dtype: DType.float64);
         final s0Idx = NDArray.scalar(0, dtype: DType.int64);
 
-        expect(() => take_along_axis(disp, idx, 0), throwsStateError);
-        expect(() => take_along_axis(a, disp, 0), throwsStateError);
-        expect(() => take_along_axis(a, idx, 0, out: disp), throwsStateError);
-        expect(() => take_along_axis(s0, s0Idx, 0), throwsArgumentError);
+        expect(() => takeAlongAxis(disp, idx, 0), throwsStateError);
+        expect(() => takeAlongAxis(a, disp, 0), throwsStateError);
+        expect(() => takeAlongAxis(a, idx, 0, out: disp), throwsStateError);
+        expect(() => takeAlongAxis(s0, s0Idx, 0), throwsArgumentError);
         expect(
-          () => take_along_axis(
+          () => takeAlongAxis(
             NDArray.zeros([2, 3], DType.float64),
             NDArray.zeros([2, 2], DType.int64),
             0,
@@ -644,39 +653,31 @@ void main() {
         );
         final badDTypeOut = NDArray.zeros([2], DType.int64);
         expect(
-          () =>
-              take_along_axis<DTypeTag, DTypeTag>(a, idx, 0, out: badDTypeOut),
+          () => takeAlongAxis<DTypeTag, DTypeTag>(a, idx, 0, out: badDTypeOut),
           throwsArgumentError,
         );
         expect(
-          () => take_along_axis(
-            a,
-            idx,
-            0,
-            out: NDArray.zeros([3], DType.float64),
-          ),
+          () =>
+              takeAlongAxis(a, idx, 0, out: NDArray.zeros([3], DType.float64)),
           throwsArgumentError,
         );
 
-        expect(() => put_along_axis(disp, idx, 1.0, 0), throwsStateError);
-        expect(() => put_along_axis(a, disp, 1.0, 0), throwsStateError);
-        expect(() => put_along_axis(a, idx, disp, 0), throwsStateError);
+        expect(() => putAlongAxis(disp, idx, 1.0, 0), throwsStateError);
+        expect(() => putAlongAxis(a, disp, 1.0, 0), throwsStateError);
+        expect(() => putAlongAxis(a, idx, disp, 0), throwsStateError);
+        expect(() => putAlongAxis(a, idx, 1.0, 0, out: disp), throwsStateError);
+        expect(() => putAlongAxis(s0, s0Idx, 1.0, 0), throwsArgumentError);
         expect(
-          () => put_along_axis(a, idx, 1.0, 0, out: disp),
-          throwsStateError,
-        );
-        expect(() => put_along_axis(s0, s0Idx, 1.0, 0), throwsArgumentError);
-        expect(
-          () => put_along_axis(a, NDArray.zeros([1, 1], DType.int64), 1.0, 0),
+          () => putAlongAxis(a, NDArray.zeros([1, 1], DType.int64), 1.0, 0),
           throwsArgumentError,
         );
-        expect(() => put_along_axis(a, idx, 1.0, 5), throwsRangeError);
+        expect(() => putAlongAxis(a, idx, 1.0, 5), throwsRangeError);
         expect(
-          () => put_along_axis(a, idx, NDArray.zeros([1, 2], DType.float64), 0),
+          () => putAlongAxis(a, idx, NDArray.zeros([1, 2], DType.float64), 0),
           throwsArgumentError,
         );
         expect(
-          () => put_along_axis<DTypeTag, DTypeTag>(
+          () => putAlongAxis<DTypeTag, DTypeTag>(
             a,
             idx,
             1.0,
@@ -686,7 +687,7 @@ void main() {
           throwsArgumentError,
         );
         expect(
-          () => put_along_axis(
+          () => putAlongAxis(
             a,
             idx,
             1.0,
@@ -696,12 +697,12 @@ void main() {
           throwsArgumentError,
         );
         final ro = a.copy()..isWriteable = false;
-        expect(() => put_along_axis(ro, idx, 1.0, 0), throwsStateError);
-        expect(() => put_along_axis(a, idx, 1.0, 0, out: ro), throwsStateError);
+        expect(() => putAlongAxis(ro, idx, 1.0, 0), throwsStateError);
+        expect(() => putAlongAxis(a, idx, 1.0, 0, out: ro), throwsStateError);
 
-        // Aliasing in put_along_axis
+        // Aliasing in putAlongAxis
         final iArr = NDArray.fromList([1, 0, 2], [3], DType.int64);
-        put_along_axis(iArr, iArr, 99, 0);
+        putAlongAxis(iArr, iArr, 99, 0);
         expect(iArr.toList(), [99, 99, 99]);
       });
     });
@@ -852,7 +853,7 @@ void main() {
     });
 
     test(
-      'unravel_index, ravel_multi_index, indices, sparse/diag/tril/triu/maskIndices',
+      'unravelIndex, ravelMultiIndex, indices, sparse/diag/tril/triu/maskIndices',
       () {
         NDArray.scope(() {
           final idx = NDArray.fromList([1, 3], [2], DType.int64);
@@ -888,7 +889,7 @@ void main() {
           final uRes = unravelIndex(idx, [2, 2], out: [sharedOut, sharedOut]);
           expect(uRes.length, 2);
 
-          // ravel_multi_index validation & edge cases
+          // ravelMultiIndex validation & edge cases
           expect(() => ravelMultiIndex([], [2]), throwsArgumentError);
           expect(() => ravelMultiIndex([idx], [2, 2]), throwsArgumentError);
           expect(() => ravelMultiIndex([disp], [2]), throwsStateError);
@@ -1004,7 +1005,7 @@ void main() {
           );
           expect(maskIndices(2, triu).row.size, 3);
 
-          // Additional indexing branches (uint64 ravel_multi_index, aliasing, broadcast errors)
+          // Additional indexing branches (uint64 ravelMultiIndex, aliasing, broadcast errors)
           final u64Neg = NDArray.fromList([-1, 0], [2], DType.uint64);
           expect(
             () => ravelMultiIndex([u64Neg], [3], mode: ChooseMode.raise),
@@ -1040,15 +1041,11 @@ void main() {
 
           final tArr = NDArray.fromList([10.0, 20.0], [2], DType.float64);
           final tIdx = NDArray.fromList([1, 0], [2], DType.int64);
-          expect(take_along_axis(tArr, tIdx, 0, out: tArr), same(tArr));
-          expect(take_along_axis(tIdx, tIdx, 0, out: tIdx), same(tIdx));
+          expect(takeAlongAxis(tArr, tIdx, 0, out: tArr), same(tArr));
+          expect(takeAlongAxis(tIdx, tIdx, 0, out: tIdx), same(tIdx));
           expect(
-            () => put_along_axis(
-              tArr,
-              tIdx,
-              NDArray.zeros([3], DType.float64),
-              0,
-            ),
+            () =>
+                putAlongAxis(tArr, tIdx, NDArray.zeros([3], DType.float64), 0),
             throwsArgumentError,
           );
         });
@@ -1175,15 +1172,15 @@ void main() {
         expect(() => sq.squeeze(axis: 5), throwsRangeError);
         expect(() => sq.squeeze(axis: 1), throwsArgumentError);
 
-        expect(a.swapaxes(0, 0), same(a));
-        expect(a.swapaxes(0, 1).shape, [2, 2]);
-        expect(() => a.swapaxes(5, 0), throwsRangeError);
-        expect(() => a.swapaxes(0, 5), throwsRangeError);
+        expect(a.swapAxes(0, 0), same(a));
+        expect(a.swapAxes(0, 1).shape, [2, 2]);
+        expect(() => a.swapAxes(5, 0), throwsRangeError);
+        expect(() => a.swapAxes(0, 5), throwsRangeError);
 
-        expect(a.moveaxis(0, 1).shape, [2, 2]);
-        expect(() => a.moveaxis([0], [0, 1]), throwsArgumentError);
-        expect(() => a.moveaxis([0, 0], [0, 1]), throwsArgumentError);
-        expect(() => a.moveaxis([0, 1], [0, 0]), throwsArgumentError);
+        expect(a.moveAxis(0, 1).shape, [2, 2]);
+        expect(() => a.moveAxis([0], [0, 1]), throwsArgumentError);
+        expect(() => a.moveAxis([0, 0], [0, 1]), throwsArgumentError);
+        expect(() => a.moveAxis([0, 1], [0, 0]), throwsArgumentError);
 
         // Slicing with negative step
         final s1d = NDArray.fromList([1, 2, 3, 4], [4], DType.int64);
@@ -1296,8 +1293,8 @@ void main() {
           throwsArgumentError,
         );
         expect(a.transposed.copy(out: a), same(a));
-        expect(() => disp.astype(DType.int64), throwsStateError);
-        expect(a.astype(DType.float64, copy: false), same(a));
+        expect(() => disp.asType(DType.int64), throwsStateError);
+        expect(a.asType(DType.float64, copy: false), same(a));
         NDArray.scalar(
           1.0,
           dtype: DType.float64,
@@ -1331,9 +1328,15 @@ void main() {
           bMask,
           selfArr.slice([const Slice(start: 0, stop: 1)]),
         );
-        expect(() => roBase.setByMaskScalar(bMask, disp), throwsStateError);
+        expect(
+          () => (roBase as NDArray<DTypeTag>).setByMaskScalar(bMask, disp),
+          throwsStateError,
+        );
         expect(() => roBase.setByMaskScalar(bMask, 1.0), throwsStateError);
-        expect(() => roBase.setIndicesScalar(iIdx, disp), throwsStateError);
+        expect(
+          () => (roBase as NDArray<DTypeTag>).setIndicesScalar(iIdx, disp),
+          throwsStateError,
+        );
         expect(() => roBase.setIndicesScalar(iIdx, 1.0), throwsStateError);
         expect(() => disp.setIndices(iIdx, v1), throwsStateError);
         expect(() => roBase.setIndices(iIdx, v1), throwsStateError);
@@ -1379,7 +1382,7 @@ void main() {
         );
 
         final dispInt = NDArray.zeros([1], DType.int64)..dispose();
-        expect(selfArr[[0, 1]].toList(), isNotEmpty);
+        expect(selfArr[Indices([0, 1])].toList(), isNotEmpty);
         expect(() => selfArr[dispBool], throwsStateError);
         expect(() => selfArr[dispInt], throwsStateError);
         expect(a[NDArray.fromList([0, 1], [1, 2], DType.int64)].shape, [

@@ -45,13 +45,13 @@ final class BinaryOpSpec {
   const BinaryOpSpec(this.name, this.call);
 }
 
-/// Descriptor for an axis reduction `f(a, {axis, keepdims, out})` on `NDArray<Float64>`.
+/// Descriptor for an axis reduction `f(a, {axis, keepDims, out})` on `NDArray<Float64>`.
 final class ReductionOpSpec {
   final String name;
   final NDArray<Float64> Function(
     NDArray<Float64> a, {
     int? axis,
-    bool keepdims,
+    bool keepDims,
     NDArray<Float64>? out,
   })
   call;
@@ -175,7 +175,7 @@ void main() {
     UnaryOpSpec('gamma', (a, {out}) => gamma(a, out: out)),
     UnaryOpSpec('erf', (a, {out}) => erf(a, out: out)),
     UnaryOpSpec('clip', (a, {out}) => clip(a, min: 0.8, max: 2.5, out: out)),
-    UnaryOpSpec('nan_to_num', (a, {out}) => nan_to_num(a, out: out)),
+    UnaryOpSpec('nanToNum', (a, {out}) => nanToNum(a, out: out)),
     UnaryOpSpec(
       'cumsum',
       (a, {out}) => cumsum(a, axis: -1, out: out),
@@ -281,10 +281,10 @@ void main() {
       'hypotAs',
       (a, b, {out}) => hypotAs(a, b, DType.float64, out: out),
     ),
-    BinaryOpSpec('copysign', (a, b, {out}) => copysign(a, b, out: out)),
+    BinaryOpSpec('copySign', (a, b, {out}) => copySign(a, b, out: out)),
     BinaryOpSpec(
-      'copysignAs',
-      (a, b, {out}) => copysignAs(a, b, DType.float64, out: out),
+      'copySignAs',
+      (a, b, {out}) => copySignAs(a, b, DType.float64, out: out),
     ),
     BinaryOpSpec('heaviside', (a, b, {out}) => heaviside(a, b, out: out)),
     BinaryOpSpec(
@@ -339,80 +339,80 @@ void main() {
   final reductionOps = <ReductionOpSpec>[
     ReductionOpSpec(
       'sum',
-      (a, {axis, keepdims = false, out}) =>
-          sum(a, axis: axis, keepdims: keepdims, out: out),
+      (a, {axis, keepDims = false, out}) =>
+          sum(a, axis: axis, keepDims: keepDims, out: out),
     ),
     ReductionOpSpec(
       'prod',
-      (a, {axis, keepdims = false, out}) =>
-          prod(a, axis: axis, keepdims: keepdims, out: out),
+      (a, {axis, keepDims = false, out}) =>
+          prod(a, axis: axis, keepDims: keepDims, out: out),
     ),
     ReductionOpSpec(
       'mean',
-      (a, {axis, keepdims = false, out}) =>
-          mean(a, axis: axis, keepdims: keepdims, out: out),
+      (a, {axis, keepDims = false, out}) =>
+          mean(a, axis: axis, keepDims: keepDims, out: out),
     ),
     ReductionOpSpec(
       'min',
-      (a, {axis, keepdims = false, out}) =>
-          min(a, axis: axis, keepdims: keepdims, out: out),
+      (a, {axis, keepDims = false, out}) =>
+          min(a, axis: axis, keepDims: keepDims, out: out),
     ),
     ReductionOpSpec(
       'max',
-      (a, {axis, keepdims = false, out}) =>
-          max(a, axis: axis, keepdims: keepdims, out: out),
+      (a, {axis, keepDims = false, out}) =>
+          max(a, axis: axis, keepDims: keepDims, out: out),
     ),
     ReductionOpSpec(
       'ptp',
-      (a, {axis, keepdims = false, out}) =>
-          ptp(a, axis: axis, keepdims: keepdims, out: out),
+      (a, {axis, keepDims = false, out}) =>
+          ptp(a, axis: axis, keepDims: keepDims, out: out),
     ),
     ReductionOpSpec(
       'std',
-      (a, {axis, keepdims = false, out}) =>
-          std(a, axis: axis, keepdims: keepdims, out: out),
+      (a, {axis, keepDims = false, out}) =>
+          std(a, axis: axis, keepDims: keepDims, out: out),
     ),
     ReductionOpSpec(
-      'var_',
-      (a, {axis, keepdims = false, out}) =>
-          var_(a, axis: axis, keepdims: keepdims, out: out),
+      'variance',
+      (a, {axis, keepDims = false, out}) =>
+          variance(a, axis: axis, keepDims: keepDims, out: out),
     ),
     ReductionOpSpec(
       'nansum',
-      (a, {axis, keepdims = false, out}) =>
-          nansum(a, axis: axis, keepdims: keepdims, out: out),
+      (a, {axis, keepDims = false, out}) =>
+          nansum(a, axis: axis, keepDims: keepDims, out: out),
     ),
     ReductionOpSpec(
       'nanmean',
-      (a, {axis, keepdims = false, out}) =>
-          nanmean(a, axis: axis, keepdims: keepdims, out: out),
+      (a, {axis, keepDims = false, out}) =>
+          nanmean(a, axis: axis, keepDims: keepDims, out: out),
     ),
     ReductionOpSpec(
       'nanmin',
-      (a, {axis, keepdims = false, out}) =>
-          nanmin(a, axis: axis, keepdims: keepdims, out: out),
+      (a, {axis, keepDims = false, out}) =>
+          nanmin(a, axis: axis, keepDims: keepDims, out: out),
     ),
     ReductionOpSpec(
       'nanmax',
-      (a, {axis, keepdims = false, out}) =>
-          nanmax(a, axis: axis, keepdims: keepdims, out: out),
+      (a, {axis, keepDims = false, out}) =>
+          nanmax(a, axis: axis, keepDims: keepDims, out: out),
     ),
     ReductionOpSpec(
       'nanstd',
-      (a, {axis, keepdims = false, out}) =>
-          nanstd(a, axis: axis, keepdims: keepdims, out: out),
+      (a, {axis, keepDims = false, out}) =>
+          nanstd(a, axis: axis, keepDims: keepDims, out: out),
     ),
     ReductionOpSpec(
       'nanvar',
-      (a, {axis, keepdims = false, out}) =>
-          nanvar(a, axis: axis, keepdims: keepdims, out: out),
+      (a, {axis, keepDims = false, out}) =>
+          nanvar(a, axis: axis, keepDims: keepDims, out: out),
     ),
   ];
 
   final booleanResultOps = <BooleanResultOpSpec>[
-    BooleanResultOpSpec('isnan', (a, {out}) => isnan(a, out: out)),
-    BooleanResultOpSpec('isinf', (a, {out}) => isinf(a, out: out)),
-    BooleanResultOpSpec('isfinite', (a, {out}) => isfinite(a, out: out)),
+    BooleanResultOpSpec('isNan', (a, {out}) => isNan(a, out: out)),
+    BooleanResultOpSpec('isInf', (a, {out}) => isInf(a, out: out)),
+    BooleanResultOpSpec('isFinite', (a, {out}) => isFinite(a, out: out)),
     BooleanResultOpSpec('logicalNot', (a, {out}) => logicalNot(a, out: out)),
     BooleanResultOpSpec('logicalAnd', (a, {out}) => logicalAnd(a, a, out: out)),
     BooleanResultOpSpec('logicalOr', (a, {out}) => logicalOr(a, a, out: out)),
@@ -432,8 +432,8 @@ void main() {
       (a, {axis, out}) => argmin(a, axis: axis, out: out),
     ),
     IndexReductionOpSpec(
-      'count_nonzero',
-      (a, {axis, out}) => count_nonzero(a, axis: axis, out: out),
+      'countNonzero',
+      (a, {axis, out}) => countNonzero(a, axis: axis, out: out),
     ),
   ];
 
@@ -450,13 +450,13 @@ void main() {
     ),
     ShapeViewOrCopyOpSpec('fliplr', (a) => fliplr(a), expectedIsView: true),
     ShapeViewOrCopyOpSpec(
-      'expand_dims',
-      (a) => expand_dims(a, 0),
+      'expandDims',
+      (a) => expandDims(a, 0),
       expectedIsView: true,
     ),
     ShapeViewOrCopyOpSpec(
       'squeeze',
-      (a) => squeeze(expand_dims(a, 0), axis: [0]),
+      (a) => squeeze(expandDims(a, 0), axis: [0]),
       expectedIsView: true,
     ),
     ShapeViewOrCopyOpSpec(
@@ -488,7 +488,7 @@ void main() {
     MatrixOpSpec('cholesky', (a, {out}) => cholesky(a, out: out)),
     MatrixOpSpec('det', (a, {out}) => det(a, out: out)),
     MatrixOpSpec('pinv', (a, {out}) => pinv(a, out: out)),
-    MatrixOpSpec('svdvals', (a, {out}) => svdvals(a, out: out)),
+    MatrixOpSpec('svdValues', (a, {out}) => svdValues(a, out: out)),
     MatrixOpSpec(
       'tensorinv(a, ind: 1)',
       (a, {out}) => tensorinv(a, ind: 1, out: out),
@@ -501,7 +501,7 @@ void main() {
         b.dispose();
       }
     }),
-    MatrixOpSpec('eigvalsh', (a, {out}) => eigvalsh(a, out: out)),
+    MatrixOpSpec('eigValuesH', (a, {out}) => eigValuesH(a, out: out)),
     MatrixOpSpec(
       'eigh (eigenvalues)',
       (a, {out}) => eigh(a, outEigenvalues: out).eigenvalues,
@@ -641,7 +641,7 @@ void main() {
               ]);
               for (var i = 0; i < outSize; i++) {
                 expect(
-                  untouched[[i]],
+                  untouched[[i]].scalar,
                   equals(99.0),
                   reason:
                       '${op.name} corrupted interstitial elements of strided out',
@@ -671,7 +671,7 @@ void main() {
                 throwsArgumentError,
                 reason: '${op.name} must reject read-only broadcast out view',
               );
-              expect(bcastSource[[0]], equals(99.0));
+              expect(bcastSource[[0]].scalar, equals(99.0));
 
               // Read-only out buffer rejection (isWriteable = false)
               final roOut = NDArray.zeros(outShape, DType.float64)
@@ -761,7 +761,7 @@ void main() {
 
               for (var i = 0; i < 4; i++) {
                 expect(
-                  out[[i]],
+                  out[[i]].scalar,
                   equals(99.0),
                   reason:
                       '${op.name} mutated `out` before shape validation failed',
@@ -776,7 +776,7 @@ void main() {
                 throwsArgumentError,
                 reason: '${op.name} must reject read-only broadcast out view',
               );
-              expect(bcastSrc[[0]], equals(99.0));
+              expect(bcastSrc[[0]].scalar, equals(99.0));
 
               // Read-only out buffer rejection (isWriteable = false)
               final roOut = NDArray.zeros([4], DType.float64)
@@ -857,7 +857,7 @@ void main() {
               expect(ScratchArena.marker, equals(markerBefore));
               for (var i = 0; i < 3; i++) {
                 expect(
-                  out[[i]],
+                  out[[i]].scalar,
                   equals(99.0),
                   reason:
                       '${op.name} mutated `out` before axis validation failed',
@@ -871,7 +871,7 @@ void main() {
                 throwsArgumentError,
                 reason: '${op.name} must reject read-only broadcast out view',
               );
-              expect(bcastSrc[[0]], equals(99.0));
+              expect(bcastSrc[[0]].scalar, equals(99.0));
             });
           },
         );
@@ -910,7 +910,7 @@ void main() {
           });
         });
 
-        test('keepdims: true with and without out: buffer', () {
+        test('keepDims: true with and without out: buffer', () {
           NDArray.scope(() {
             final a = NDArray.arange(
               1.0,
@@ -918,21 +918,21 @@ void main() {
               dtype: DType.float64,
             ).reshape([3, 4]);
 
-            // axis 1 reduction with keepdims: true -> shape [3, 1]
-            final res1 = op.call(a, axis: 1, keepdims: true);
+            // axis 1 reduction with keepDims: true -> shape [3, 1]
+            final res1 = op.call(a, axis: 1, keepDims: true);
             expect(res1.shape, equals([3, 1]));
 
             final out1 = NDArray.zeros([3, 1], DType.float64);
-            final ret1 = op.call(a, axis: 1, keepdims: true, out: out1);
+            final ret1 = op.call(a, axis: 1, keepDims: true, out: out1);
             expect(sameId(ret1, out1), isTrue);
             expect(allClose(out1, res1), isTrue);
 
-            // axis 0 reduction with keepdims: true -> shape [1, 4]
-            final res0 = op.call(a, axis: 0, keepdims: true);
+            // axis 0 reduction with keepDims: true -> shape [1, 4]
+            final res0 = op.call(a, axis: 0, keepDims: true);
             expect(res0.shape, equals([1, 4]));
 
             final out0 = NDArray.zeros([1, 4], DType.float64);
-            final ret0 = op.call(a, axis: 0, keepdims: true, out: out0);
+            final ret0 = op.call(a, axis: 0, keepDims: true, out: out0);
             expect(sameId(ret0, out0), isTrue);
             expect(allClose(out0, res0), isTrue);
           });
@@ -941,10 +941,10 @@ void main() {
         test('2D empty [0, 3] axis reduction along non-empty axis 1', () {
           NDArray.scope(() {
             final empty2d = NDArray.zeros([0, 3], DType.float64);
-            final res = op.call(empty2d, axis: 1, keepdims: false);
+            final res = op.call(empty2d, axis: 1, keepDims: false);
             expect(res.shape, equals([0]));
 
-            final resKeep = op.call(empty2d, axis: 1, keepdims: true);
+            final resKeep = op.call(empty2d, axis: 1, keepDims: true);
             expect(resKeep.shape, equals([0, 1]));
           });
         });
@@ -1187,7 +1187,7 @@ void main() {
                   throwsA(anyOf(isA<StateError>(), isA<ArgumentError>())),
                   reason: '${op.name} must reject read-only broadcast out view',
                 );
-                expect(bcastSrc[[0]], equals(99.0));
+                expect(bcastSrc[[0]].scalar, equals(99.0));
               }
             });
           },
@@ -1373,7 +1373,7 @@ void main() {
     }
   });
 
-  group('Indexed Ufunc Contracts (atUfunc / reduceatUfunc) with a Dart oracle', () {
+  group('Indexed Ufunc Contracts (atUfunc / reduceAtUfunc) with a Dart oracle', () {
     // Expected values are folded in pure Dart so the oracle shares no code
     // with the native binary kernels.
     double fold(BinaryOp op, double x, double y) => switch (op) {
@@ -1439,7 +1439,7 @@ void main() {
             final gaps = carrier.slice([Slice(start: 1, stop: 16, step: 2)]);
             for (var i = 0; i < 8; i++) {
               expect(
-                gaps[[i]],
+                gaps[[i]].scalar,
                 equals(99.0),
                 reason: 'atUfunc($op) corrupted interstitial element $i',
               );
@@ -1480,11 +1480,11 @@ void main() {
         },
       );
 
-      // reduceatUfunc only accepts associative (reducible) operations.
+      // reduceAtUfunc only accepts associative (reducible) operations.
       if (op == BinaryOp.subtract) continue;
 
       test(
-        'reduceatUfunc($op): contiguous, step-2, reversed input; strided out; axis 1 on a transposed view',
+        'reduceAtUfunc($op): contiguous, step-2, reversed input; strided out; axis 1 on a transposed view',
         () {
           NDArray.scope(() {
             const idx = <int>[0, 3, 6];
@@ -1507,32 +1507,32 @@ void main() {
             final expected = arr(oracle(base));
             final contig = arr(base);
             expect(
-              allClose(reduceatUfunc(contig, indices, op: op), expected),
+              allClose(reduceAtUfunc(contig, indices, op: op), expected),
               isTrue,
-              reason: 'reduceatUfunc($op) contiguous input',
+              reason: 'reduceAtUfunc($op) contiguous input',
             );
 
             final carrier = NDArray.zeros([16], DType.float64);
             final strided = carrier.slice([Slice(start: 0, stop: 16, step: 2)]);
             contig.copy(out: strided);
             expect(
-              allClose(reduceatUfunc(strided, indices, op: op), expected),
+              allClose(reduceAtUfunc(strided, indices, op: op), expected),
               isTrue,
-              reason: 'reduceatUfunc($op) step-2 input',
+              reason: 'reduceAtUfunc($op) step-2 input',
             );
 
             final rev = arr(base.reversed.toList()).slice([Slice(step: -1)]);
             expect(
-              allClose(reduceatUfunc(rev, indices, op: op), expected),
+              allClose(reduceAtUfunc(rev, indices, op: op), expected),
               isTrue,
-              reason: 'reduceatUfunc($op) negative-stride input',
+              reason: 'reduceAtUfunc($op) negative-stride input',
             );
 
             final outCarrier = NDArray.full([6], 99.0, dtype: DType.float64);
             final outView = outCarrier.slice([
               Slice(start: 0, stop: 6, step: 2),
             ]);
-            final returned = reduceatUfunc(
+            final returned = reduceAtUfunc(
               contig,
               indices,
               op: op,
@@ -1542,14 +1542,14 @@ void main() {
             expect(
               allClose(outView, expected),
               isTrue,
-              reason: 'reduceatUfunc($op) step-2 out view',
+              reason: 'reduceAtUfunc($op) step-2 out view',
             );
             final gaps = outCarrier.slice([Slice(start: 1, stop: 6, step: 2)]);
             for (var i = 0; i < 3; i++) {
               expect(
-                gaps[[i]],
+                gaps[[i]].scalar,
                 equals(99.0),
-                reason: 'reduceatUfunc($op) corrupted interstitial element $i',
+                reason: 'reduceAtUfunc($op) corrupted interstitial element $i',
               );
             }
 
@@ -1557,7 +1557,7 @@ void main() {
             // grid = base as [4, 2]; tView[i][j] = base[2 * j + i].
             final tView = arr(base).reshape([4, 2]).transpose();
             final idx2 = NDArray<Int64>.fromList([0, 2], [2], DType.int64);
-            final res2 = reduceatUfunc(tView, idx2, op: op, axis: 1);
+            final res2 = reduceAtUfunc(tView, idx2, op: op, axis: 1);
             expect(res2.shape, equals([2, 2]));
             for (var i = 0; i < 2; i++) {
               final row = [for (var j = 0; j < 4; j++) base[2 * j + i]];
@@ -1566,14 +1566,14 @@ void main() {
                 fold(op, row[2], row[3]),
               ];
               expect(
-                res2[[i, 0]],
+                res2[[i, 0]].scalar,
                 closeTo(expectedRow[0], 1e-12),
-                reason: 'reduceatUfunc($op, axis: 1) row $i segment 0',
+                reason: 'reduceAtUfunc($op, axis: 1) row $i segment 0',
               );
               expect(
-                res2[[i, 1]],
+                res2[[i, 1]].scalar,
                 closeTo(expectedRow[1], 1e-12),
-                reason: 'reduceatUfunc($op, axis: 1) row $i segment 1',
+                reason: 'reduceAtUfunc($op, axis: 1) row $i segment 1',
               );
             }
           });
@@ -1685,7 +1685,7 @@ void main() {
     );
 
     test(
-      'R8: NaN sort ordering, argsort + take_along_axis consistency, and strided even/odd FFT round-trips',
+      'R8: NaN sort ordering, argsort + takeAlongAxis consistency, and strided even/odd FFT round-trips',
       () {
         NDArray.scope(() {
           // 1. NaNs sort to the end and argsort indices reconstruct sort(a)
@@ -1696,18 +1696,18 @@ void main() {
           );
           final sorted = sort(withNan);
           final idx = argsort(withNan);
-          final gathered = take_along_axis(withNan, idx, 0);
-          expect(sorted[[0]], equals(-1.0));
-          expect(sorted[[1]], equals(0.0));
-          expect(sorted[[2]], equals(2.0));
-          expect(sorted[[3]], equals(3.0));
-          expect(sorted[[4]].isNaN, isTrue);
-          expect(sorted[[5]].isNaN, isTrue);
+          final gathered = takeAlongAxis(withNan, idx, 0);
+          expect(sorted[[0]].scalar, equals(-1.0));
+          expect(sorted[[1]].scalar, equals(0.0));
+          expect(sorted[[2]].scalar, equals(2.0));
+          expect(sorted[[3]].scalar, equals(3.0));
+          expect(sorted[[4]].scalar.isNaN, isTrue);
+          expect(sorted[[5]].scalar.isNaN, isTrue);
           for (var i = 0; i < 4; i++) {
-            expect(gathered[[i]], equals(sorted[[i]]));
+            expect(gathered[[i]].scalar, equals(sorted[[i]].scalar));
           }
-          expect(gathered[[4]].isNaN, isTrue);
-          expect(gathered[[5]].isNaN, isTrue);
+          expect(gathered[[4]].scalar.isNaN, isTrue);
+          expect(gathered[[5]].scalar.isNaN, isTrue);
 
           // 2. Strided even (n=8) and odd (n=9) fft/ifft and rfft/irfft round-trip
           for (final n in [8, 9]) {
@@ -1715,7 +1715,7 @@ void main() {
             final stridedSignal = full.slice([
               Slice(start: 0, stop: 2 * n, step: 2),
             ]);
-            final cSignal = astype(stridedSignal, DType.complex128);
+            final cSignal = asType(stridedSignal, DType.complex128);
             final reconstructed = ifft(fft(cSignal));
             expect(
               allClose(real(reconstructed), stridedSignal),
@@ -1750,11 +1750,11 @@ void main() {
           );
 
           // 1. out == null with where != null must zero-initialize unmasked positions
-          final nanRes = nan_to_num(a, where: mask);
-          expect(nanRes[[0]], equals(0.0));
-          expect(nanRes[[1]], equals(0.0));
-          expect(nanRes[[2]], equals(4.0));
-          expect(nanRes[[3]], equals(9.0));
+          final nanRes = nanToNum(a, where: mask);
+          expect(nanRes[[0]].scalar, equals(0.0));
+          expect(nanRes[[1]].scalar, equals(0.0));
+          expect(nanRes[[2]].scalar, equals(4.0));
+          expect(nanRes[[3]].scalar, equals(9.0));
 
           // 2. out != null with where != null must preserve existing out values at where == false
           final outBuf = NDArray.full([4], 77.0, dtype: DType.float64);
@@ -1765,7 +1765,7 @@ void main() {
           );
           expect(outBuf.toList(), equals([77.0, 77.0, 2.0, 3.0]));
 
-          // 3. Float16 / BFloat16 isnan / isinf / isfinite with where != null and out != null
+          // 3. Float16 / BFloat16 isNan / isInf / isFinite with where != null and out != null
           final f16 = NDArray.fromList(
             [double.nan, 1.0, double.infinity, 2.0],
             [4],
@@ -1776,7 +1776,7 @@ void main() {
             [4],
             DType.boolean,
           );
-          isnan(f16, where: mask, out: boolOut);
+          isNan(f16, where: mask, out: boolOut);
           // Indices 0 and 1 have mask == false so boolOut[0..1] must stay true!
           expect(boolOut.toList(), equals([true, true, false, false]));
         });
@@ -1836,7 +1836,7 @@ void main() {
           );
           expect(any(c128).scalar, isTrue);
           expect(all(c128).scalar, isFalse);
-          expect(count_nonzero(c128).scalar, equals(1));
+          expect(countNonzero(c128).scalar, equals(1));
         });
       },
     );
@@ -1910,7 +1910,7 @@ void main() {
                 final cRes = op(aContig, bContig);
                 final sRes = op(aStrided, bStrided);
                 for (var i = 0; i < n; i++) {
-                  expect(sRes[[i]], equals(cRes[[i]]));
+                  expect(sRes[[i]].scalar, equals(cRes[[i]].scalar));
                 }
               }
             }
@@ -1924,7 +1924,7 @@ void main() {
               final cCmp = cmp(aContig, bContig);
               final sCmp = cmp(aStrided, bStrided);
               for (var i = 0; i < n; i++) {
-                expect(sCmp[[i]], equals(cCmp[[i]]));
+                expect(sCmp[[i]].scalar, equals(cCmp[[i]].scalar));
               }
             }
 
@@ -1941,7 +1941,7 @@ void main() {
                 final cCmp = cmp(aContig, bContig);
                 final sCmp = cmp(aStrided, bStrided);
                 for (var i = 0; i < n; i++) {
-                  expect(sCmp[[i]], equals(cCmp[[i]]));
+                  expect(sCmp[[i]].scalar, equals(cCmp[[i]].scalar));
                 }
               }
             }
@@ -1967,14 +1967,14 @@ void main() {
                 final cRes = intOp(aContig, bContig);
                 final sRes = intOp(aStrided, bStrided);
                 for (var i = 0; i < n; i++) {
-                  expect(sRes[[i]], equals(cRes[[i]]));
+                  expect(sRes[[i]].scalar, equals(cRes[[i]].scalar));
                 }
               }
 
               final cInv = invert(aContig.asBitwiseDType) as NDArray<T>;
               final sInv = invert(aStrided.asBitwiseDType) as NDArray<T>;
               for (var i = 0; i < n; i++) {
-                expect(sInv[[i]], equals(cInv[[i]]));
+                expect(sInv[[i]].scalar, equals(cInv[[i]].scalar));
               }
             }
 
@@ -1992,16 +1992,16 @@ void main() {
                     )
                   >[
                     (x, y) => divide(x, y),
-                    (x, y) => mod(x, y),
+                    (x, y) => remainder(x, y),
                     (x, y) => heaviside(x, y),
                     (x, y) => hypot(x, y),
                     (x, y) => atan2(x, y),
-                    (x, y) => copysign(x, y),
+                    (x, y) => copySign(x, y),
                   ]) {
                 final cRes = fltOp(f64A, f64B);
                 final sRes = fltOp(f64AStrided, f64BStrided);
                 for (var i = 0; i < n; i++) {
-                  expect(sRes[[i]], closeTo(cRes[[i]], 1e-5));
+                  expect(sRes[[i]].scalar, closeTo(cRes[[i]].scalar, 1e-5));
                 }
               }
 
@@ -2015,7 +2015,7 @@ void main() {
                 final cRes = fltUnary(f64A);
                 final sRes = fltUnary(f64AStrided);
                 for (var i = 0; i < n; i++) {
-                  expect(sRes[[i]], closeTo(cRes[[i]], 1e-5));
+                  expect(sRes[[i]].scalar, closeTo(cRes[[i]].scalar, 1e-5));
                 }
               }
             }
@@ -2030,21 +2030,21 @@ void main() {
               final cAngle = angle(aContig);
               final sAngle = angle(aStrided);
               for (var i = 0; i < n; i++) {
-                final sc = sConj[[i]] as Complex;
-                final cc = cConj[[i]] as Complex;
+                final sc = sConj[[i]].scalar as Complex;
+                final cc = cConj[[i]].scalar as Complex;
                 expect(sc.real, closeTo(cc.real, 1e-5));
                 expect(sc.imag, closeTo(cc.imag, 1e-5));
                 expect(
-                  sReal[[i]] as double,
-                  closeTo(cReal[[i]] as double, 1e-5),
+                  sReal[[i]].scalar as double,
+                  closeTo(cReal[[i]].scalar as double, 1e-5),
                 );
                 expect(
-                  sImag[[i]] as double,
-                  closeTo(cImag[[i]] as double, 1e-5),
+                  sImag[[i]].scalar as double,
+                  closeTo(cImag[[i]].scalar as double, 1e-5),
                 );
                 expect(
-                  sAngle[[i]] as double,
-                  closeTo(cAngle[[i]] as double, 1e-5),
+                  sAngle[[i]].scalar as double,
+                  closeTo(cAngle[[i]].scalar as double, 1e-5),
                 );
               }
             }
@@ -2327,7 +2327,7 @@ void main() {
             expect(() => view[0] = sampleScalar, throwsStateError);
             expect(() => view[mask] = sampleScalar, throwsStateError);
             expect(
-              () => put_along_axis(view, indices2D, replacementRow, 1),
+              () => putAlongAxis(view, indices2D, replacementRow, 1),
               throwsArgumentError,
             );
             expect(
@@ -2525,12 +2525,12 @@ void main() {
           expect(() => tensordot(tall, wide, axes: 1), throwsUnsupportedError);
           expect(() => inner(vecBig, vecBig), throwsUnsupportedError);
           expect(() => vdot(vecBig, vecBig), throwsUnsupportedError);
-          expect(() => multi_dot([tall, wide]), throwsUnsupportedError);
+          expect(() => multiDot([tall, wide]), throwsUnsupportedError);
           expect(() => cholesky(squareBig), throwsUnsupportedError);
           expect(() => qr(tall), throwsUnsupportedError);
           expect(() => svd(tall), throwsUnsupportedError);
-          expect(() => svdvals(tall), throwsUnsupportedError);
-          expect(() => matrix_rank(tall), throwsUnsupportedError);
+          expect(() => svdValues(tall), throwsUnsupportedError);
+          expect(() => matrixRank(tall), throwsUnsupportedError);
           expect(() => det(squareBig), throwsUnsupportedError);
           expect(() => slogdet(squareBig), throwsUnsupportedError);
           expect(() => inv(squareBig), throwsUnsupportedError);
@@ -2539,18 +2539,18 @@ void main() {
           expect(() => tensorinv(squareBig, ind: 1), throwsUnsupportedError);
           expect(() => lstsq(tall, vecBig), throwsUnsupportedError);
           expect(() => pinv(tall), throwsUnsupportedError);
-          expect(() => matrix_power(squareBig, 2), throwsUnsupportedError);
+          expect(() => matrixPower(squareBig, 2), throwsUnsupportedError);
           expect(() => eigh(squareBig), throwsUnsupportedError);
-          expect(() => eigvalsh(squareBig), throwsUnsupportedError);
+          expect(() => eigValuesH(squareBig), throwsUnsupportedError);
           expect(() => eig(squareBig), throwsUnsupportedError);
-          expect(() => eigvals(squareBig), throwsUnsupportedError);
+          expect(() => eigValues(squareBig), throwsUnsupportedError);
           expect(() => schur(squareBig), throwsUnsupportedError);
           expect(() => hessenberg(squareBig), throwsUnsupportedError);
           expect(() => norm(tall, ord: 2), throwsUnsupportedError);
           expect(() => cond(tall), throwsUnsupportedError);
           expect(() => polyfit(vecBig, vecBig, 1), throwsUnsupportedError);
           expect(() => roots(vecBig), throwsUnsupportedError);
-          expect(() => nelder_mead((x) => 0.0, vecBig), throwsUnsupportedError);
+          expect(() => nelderMead((x) => 0.0, vecBig), throwsUnsupportedError);
           expect(() => lbfgs((x) => 0.0, vecBig), throwsUnsupportedError);
         });
       },
@@ -2583,27 +2583,27 @@ void main() {
     );
 
     test(
-      '64-bit index utilities (unravel_index, ravel_multi_index, indices, sparse_indices, diag_indices, tril/triu_indices, mask_indices) satisfy algebraic identities',
+      '64-bit index utilities (unravelIndex, ravelMultiIndex, indices, sparseIndices, diagIndices, tril/triuIndices, maskIndices) satisfy algebraic identities',
       () {
         NDArray.scope(() {
-          // 1. unravel_index <-> ravel_multi_index round-trip in C and F orders
+          // 1. unravelIndex <-> ravelMultiIndex round-trip in C and F orders
           final dims = [4, 5, 3];
           final flat = NDArray<Int64>.arange(0, 60, dtype: DType.int64);
           for (final order in IndexOrder.values) {
-            final coords = unravel_index(flat, dims, order: order);
+            final coords = unravelIndex(flat, dims, order: order);
             for (final c in coords) {
               expect(c.dtype, equals(DType.int64));
               expect(c.shape, equals([60]));
             }
-            final reconstructed = ravel_multi_index(coords, dims, order: order);
+            final reconstructed = ravelMultiIndex(coords, dims, order: order);
             expect(reconstructed.dtype, equals(DType.int64));
             expect(reconstructed.toList(), equals(flat.toList()));
           }
 
-          // 2. tril_indices(n, m: m, k: k - 1) and triu_indices(n, m: m, k: k) partition all n * m cells
+          // 2. trilIndices(n, m: m, k: k - 1) and triuIndices(n, m: m, k: k) partition all n * m cells
           for (final (n, m, k) in [(4, 4, 0), (3, 5, 1), (5, 3, -1)]) {
-            final (row: lRow, col: lCol) = tril_indices(n, m: m, k: k - 1);
-            final (row: uRow, col: uCol) = triu_indices(n, m: m, k: k);
+            final (row: lRow, col: lCol) = trilIndices(n, m: m, k: k - 1);
+            final (row: uRow, col: uCol) = triuIndices(n, m: m, k: k);
             expect(lRow.dtype, equals(DType.int64));
             expect(uRow.dtype, equals(DType.int64));
             expect(lRow.size + uRow.size, equals(n * m));
@@ -2624,9 +2624,9 @@ void main() {
             );
           }
 
-          // 3. mask_indices(n, triu, k: k) == triu_indices(n, k: k)
-          final (row: mRow, col: mCol) = mask_indices(4, triu, k: -1);
-          final (row: tRow, col: tCol) = triu_indices(4, k: -1);
+          // 3. maskIndices(n, triu, k: k) == triuIndices(n, k: k)
+          final (row: mRow, col: mCol) = maskIndices(4, triu, k: -1);
+          final (row: tRow, col: tCol) = triuIndices(4, k: -1);
           expect(mRow.toList(), equals(tRow.toList()));
           expect(mCol.toList(), equals(tCol.toList()));
 
@@ -2723,7 +2723,7 @@ void main() {
 
               // partition
               final part = partition(arr, 2);
-              expect(part[[2]], equals(2.0));
+              expect(part[[2]].scalar, equals(2.0));
 
               // argpartition with out:
               final outPartIdx = NDArray<Int64>.zeros([6], DType.int64);
@@ -2791,7 +2791,7 @@ void main() {
             expect(nanquantile(dataWithNan, 0.5).scalar, equals(3.0));
             expect(nanpercentile(dataWithNan, 50.0).scalar, equals(3.0));
 
-            // 2D nanmedian / nanquantile / nanpercentile with axis, keepdims, out
+            // 2D nanmedian / nanquantile / nanpercentile with axis, keepDims, out
             final mat2dNan = NDArray<Float64>.fromList(
               [1.0, double.nan, 3.0, 4.0, 5.0, double.nan],
               [2, 3],
@@ -2801,7 +2801,7 @@ void main() {
             final resNanMed = nanmedian(
               mat2dNan,
               axis: 1,
-              keepdims: true,
+              keepDims: true,
               out: outNanMed,
             );
             expect(sameId(resNanMed, outNanMed), isTrue);
@@ -2812,7 +2812,7 @@ void main() {
               mat2dNan,
               0.5,
               axis: 1,
-              keepdims: true,
+              keepDims: true,
               out: outNanQuant,
             );
             expect(sameId(resNanQuant, outNanQuant), isTrue);
@@ -2823,20 +2823,20 @@ void main() {
               mat2dNan,
               50.0,
               axis: 1,
-              keepdims: true,
+              keepDims: true,
               out: outNanPct,
             );
             expect(sameId(resNanPct, outNanPct), isTrue);
             expect(outNanPct.toList(), equals([2.0, 4.5]));
 
-            // ptp (peak to peak) with keepdims and out:
+            // ptp (peak to peak) with keepDims and out:
             final ptp2d = NDArray<Float64>.arange(
               1.0,
               7.0,
               dtype: DType.float64,
             ).reshape([2, 3]);
             final ptpOut = NDArray<Float64>.zeros([1, 3], DType.float64);
-            final ptpRes = ptp(ptp2d, axis: 0, keepdims: true, out: ptpOut);
+            final ptpRes = ptp(ptp2d, axis: 0, keepDims: true, out: ptpOut);
             expect(sameId(ptpRes, ptpOut), isTrue);
             expect(ptpOut.shape, equals([1, 3]));
             expect(ptpOut.toList(), equals([3.0, 3.0, 3.0]));
@@ -2917,7 +2917,7 @@ void main() {
               DType.float64,
             );
             final interpVal = interp(xPoints, xp, fp);
-            expect(interpVal[[0]], equals(25.0));
+            expect(interpVal[[0]].scalar, equals(25.0));
 
             // pad
             final toPad = NDArray<Float64>.fromList(
@@ -2976,7 +2976,7 @@ void main() {
 
     group('Targeted Point Regressions (F1-F12, D1-1..D1-11, D3-1..D3-7, D5-1)', () {
       test(
-        'F2: reduceat on fmin/fmax with slice length > 16 starting with NaN ignores leading NaN',
+        'F2: reduceAt on fmin/fmax with slice length > 16 starting with NaN ignores leading NaN',
         () {
           NDArray.scope(() {
             final elements = <double>[
@@ -3006,16 +3006,16 @@ void main() {
             ], DType.float64);
             final indices = NDArray<Int64>.fromList([0], [1], DType.int64);
 
-            final minRes = reduceatUfunc(src, indices, op: BinaryOp.fmin);
+            final minRes = reduceAtUfunc(src, indices, op: BinaryOp.fmin);
             expect(
-              minRes[[0]],
+              minRes[[0]].scalar,
               equals(1.5),
               reason: 'fmin must ignore leading NaN in slice > 16',
             );
 
-            final maxRes = reduceatUfunc(src, indices, op: BinaryOp.fmax);
+            final maxRes = reduceAtUfunc(src, indices, op: BinaryOp.fmax);
             expect(
-              maxRes[[0]],
+              maxRes[[0]].scalar,
               equals(25.0),
               reason: 'fmax must ignore leading NaN in slice > 16',
             );
@@ -3024,7 +3024,7 @@ void main() {
       );
 
       test(
-        'F3: at and reduceat integer division/remainder by zero throws UnsupportedError',
+        'F3: at and reduceAt integer division/remainder by zero throws UnsupportedError',
         () {
           NDArray.scope(() {
             final intArr = NDArray<Int64>.fromList(
@@ -3054,17 +3054,17 @@ void main() {
             );
             final reduceIdx = NDArray<Int64>.fromList([0], [1], DType.int64);
             expect(
-              () => reduceatUfunc(divArr, reduceIdx, op: BinaryOp.divide),
+              () => reduceAtUfunc(divArr, reduceIdx, op: BinaryOp.divide),
               throwsArgumentError,
               reason:
-                  'reduceat with non-reducible op divide must throw ArgumentError',
+                  'reduceAt with non-reducible op divide must throw ArgumentError',
             );
           });
         },
       );
 
       test(
-        'F1: extreme signed int64/int32 values in diff, correlate, and reduceat',
+        'F1: extreme signed int64/int32 values in diff, correlate, and reduceAt',
         () {
           NDArray.scope(() {
             const maxInt64 = 9223372036854775807;
@@ -3085,11 +3085,11 @@ void main() {
             final corr = correlate(arr64, kernel);
             expect(corr.dtype, equals(DType.int64));
 
-            // reduceat handles int64
+            // reduceAt handles int64
             final indices = NDArray<Int64>.fromList([0, 2], [2], DType.int64);
-            final redAt = reduceatUfunc(arr64, indices, op: BinaryOp.maximum);
-            expect(redAt[[0]], equals(0));
-            expect(redAt[[1]], equals(maxInt64));
+            final redAt = reduceAtUfunc(arr64, indices, op: BinaryOp.maximum);
+            expect(redAt[[0]].scalar, equals(0));
+            expect(redAt[[1]].scalar, equals(maxInt64));
           });
         },
       );
@@ -3157,15 +3157,19 @@ void main() {
 
             // contiguous
             expect(
-              binaryUfunc(aContig, bContig, op: BinaryOp.fmin)[[0]],
+              binaryUfunc(aContig, bContig, op: BinaryOp.fmin)[[0]].scalar,
               equals(1.0),
             );
             expect(
-              binaryUfunc(aContig, bContig, op: BinaryOp.fmax)[[1]],
+              binaryUfunc(aContig, bContig, op: BinaryOp.fmax)[[1]].scalar,
               equals(2.0),
             );
             expect(
-              binaryUfunc(aContig, bContig, op: BinaryOp.fmin)[[3]].isNaN,
+              binaryUfunc(
+                aContig,
+                bContig,
+                op: BinaryOp.fmin,
+              )[[3]].scalar.isNaN,
               isTrue,
             );
 
@@ -3230,21 +3234,21 @@ void main() {
 
             // slice assign with broadcast: target [2, 2], val [2] broadcasts to [2, 2]
             a[[Slice(start: 0, stop: 2), Slice(start: 0, stop: 2)]] = val;
-            expect(a[[0, 0]], equals(10.0));
-            expect(a[[0, 1]], equals(20.0));
-            expect(a[[1, 0]], equals(10.0));
-            expect(a[[1, 1]], equals(20.0));
+            expect(a[[0, 0]].scalar, equals(10.0));
+            expect(a[[0, 1]].scalar, equals(20.0));
+            expect(a[[1, 0]].scalar, equals(10.0));
+            expect(a[[1, 1]].scalar, equals(20.0));
 
             // self-aliasing slice assignment
             a[[Slice(start: 2, stop: 4)]] = a[[Slice(start: 0, stop: 2)]];
-            expect(a[[2, 0]], equals(10.0));
-            expect(a[[2, 1]], equals(20.0));
+            expect(a[[2, 0]].scalar, equals(10.0));
+            expect(a[[2, 1]].scalar, equals(20.0));
           });
         },
       );
 
       test(
-        'D1-3: inv() on singular matrices throws LinAlgError across real and complex',
+        'D1-3: inv() on singular matrices throws LinAlgException across real and complex',
         () {
           NDArray.scope(() {
             final singularReal = NDArray<Float64>.fromList(
@@ -3252,7 +3256,7 @@ void main() {
               [2, 2],
               DType.float64,
             );
-            expect(() => inv(singularReal), throwsA(isA<LinAlgError>()));
+            expect(() => inv(singularReal), throwsA(isA<LinAlgException>()));
 
             final singularComplex = NDArray<Complex128>.fromList(
               [
@@ -3264,7 +3268,7 @@ void main() {
               [2, 2],
               DType.complex128,
             );
-            expect(() => inv(singularComplex), throwsA(isA<LinAlgError>()));
+            expect(() => inv(singularComplex), throwsA(isA<LinAlgException>()));
           });
         },
       );
@@ -3340,14 +3344,14 @@ void main() {
         },
       );
 
-      test('D3-4: ptp with keepdims: true and axis: 0', () {
+      test('D3-4: ptp with keepDims: true and axis: 0', () {
         NDArray.scope(() {
           final a = NDArray<Float64>.fromList(
             [1.0, 5.0, 10.0, 2.0, 8.0, 3.0],
             [2, 3],
             DType.float64,
           );
-          final p = ptp(a, axis: 0, keepdims: true);
+          final p = ptp(a, axis: 0, keepDims: true);
           expect(p.shape, equals([1, 3]));
           expect(p.toList(), equals([1.0, 3.0, 7.0]));
         });
@@ -3386,7 +3390,7 @@ void main() {
               'prod': (ax) => prod(a2d, axis: ax),
               'mean': (ax) => mean(a2d, axis: ax),
               'std': (ax) => std(a2d, axis: ax),
-              'var_': (ax) => var_(a2d, axis: ax),
+              'variance': (ax) => variance(a2d, axis: ax),
               'min': (ax) => min(a2d, axis: ax),
               'max': (ax) => max(a2d, axis: ax),
               'ptp': (ax) => ptp(a2d, axis: ax),
@@ -3408,7 +3412,7 @@ void main() {
               'cumprod': (ax) => cumprod(a2d, axis: ax),
               'argmax': (ax) => argmax(a2d, axis: ax),
               'argmin': (ax) => argmin(a2d, axis: ax),
-              'count_nonzero': (ax) => count_nonzero(a2d, axis: ax),
+              'countNonzero': (ax) => countNonzero(a2d, axis: ax),
               'sort': (ax) => sort(a2d, axis: ax),
               'argsort': (ax) => argsort(a2d, axis: ax),
               'partition': (ax) => partition(a2d, 0, axis: ax),
@@ -3417,13 +3421,13 @@ void main() {
               'roll': (ax) => roll(a2d, 1, axis: ax),
               'rot90': (ax) => rot90(a2d, 1, [ax, 1]),
               'NDArray.take': (ax) => a2d.take([0, 1], axis: ax),
-              'take_along_axis': (ax) => take_along_axis(a2d, idx2d, ax),
+              'takeAlongAxis': (ax) => takeAlongAxis(a2d, idx2d, ax),
               'repeat': (ax) => repeat(a2d, 2, axis: ax),
               'concatenate': (ax) => concatenate([a2d, a2d], axis: ax),
               'stack': (ax) => stack([a2d, a2d], axis: ax),
               'split': (ax) => split(a2d, 1, axis: ax),
-              'array_split': (ax) => array_split(a2d, 2, axis: ax),
-              'array_split_at': (ax) => array_split_at(a2d, [1], axis: ax),
+              'arraySplit': (ax) => arraySplit(a2d, 2, axis: ax),
+              'splitAt': (ax) => splitAt(a2d, [1], axis: ax),
               'diff': (ax) => diff(a2d, axis: ax),
               'trapz': (ax) => trapz(a2d, axis: ax),
               'gradient': (ax) => gradient(a2d, axis: ax),
@@ -3504,9 +3508,9 @@ void main() {
             );
             final u64 = uniqueWithCounts(f64NaN);
             expect(u64.values.size, equals(3));
-            expect(u64.values[[0]], equals(1.0));
-            expect(u64.values[[1]], equals(2.0));
-            expect(u64.values[[2]].isNaN, isTrue);
+            expect(u64.values[[0]].scalar, equals(1.0));
+            expect(u64.values[[1]].scalar, equals(2.0));
+            expect(u64.values[[2]].scalar.isNaN, isTrue);
             expect(u64.counts.toList(), equals([1, 2, 2]));
           });
         },
@@ -3626,22 +3630,34 @@ void main() {
             expect(cCov.dtype, equals(DType.complex128));
             expect(cCov.shape, equals([2, 2]));
             // Diagonal of Hermitian covariance must be real and non-negative
-            expect(cCov[[0, 0]].imag, closeTo(0.0, 1e-12));
-            expect(cCov[[1, 1]].imag, closeTo(0.0, 1e-12));
-            expect(cCov[[0, 0]].real, greaterThanOrEqualTo(0.0));
-            expect(cCov[[1, 1]].real, greaterThanOrEqualTo(0.0));
+            expect(cCov[[0, 0]].scalar.imag, closeTo(0.0, 1e-12));
+            expect(cCov[[1, 1]].scalar.imag, closeTo(0.0, 1e-12));
+            expect(cCov[[0, 0]].scalar.real, greaterThanOrEqualTo(0.0));
+            expect(cCov[[1, 1]].scalar.real, greaterThanOrEqualTo(0.0));
             // Off-diagonals must be complex conjugates: C[0, 1] == conj(C[1, 0])
-            expect(cCov[[0, 1]].real, closeTo(cCov[[1, 0]].real, 1e-12));
-            expect(cCov[[0, 1]].imag, closeTo(-cCov[[1, 0]].imag, 1e-12));
+            expect(
+              cCov[[0, 1]].scalar.real,
+              closeTo(cCov[[1, 0]].scalar.real, 1e-12),
+            );
+            expect(
+              cCov[[0, 1]].scalar.imag,
+              closeTo(-cCov[[1, 0]].scalar.imag, 1e-12),
+            );
 
             final cCorr = corrcoef(cMat);
             expect(cCorr.dtype, equals(DType.complex128));
-            expect(cCorr[[0, 0]].real, closeTo(1.0, 1e-12));
-            expect(cCorr[[0, 0]].imag, closeTo(0.0, 1e-12));
-            expect(cCorr[[1, 1]].real, closeTo(1.0, 1e-12));
-            expect(cCorr[[1, 1]].imag, closeTo(0.0, 1e-12));
-            expect(cCorr[[0, 1]].real, closeTo(cCorr[[1, 0]].real, 1e-12));
-            expect(cCorr[[0, 1]].imag, closeTo(-cCorr[[1, 0]].imag, 1e-12));
+            expect(cCorr[[0, 0]].scalar.real, closeTo(1.0, 1e-12));
+            expect(cCorr[[0, 0]].scalar.imag, closeTo(0.0, 1e-12));
+            expect(cCorr[[1, 1]].scalar.real, closeTo(1.0, 1e-12));
+            expect(cCorr[[1, 1]].scalar.imag, closeTo(0.0, 1e-12));
+            expect(
+              cCorr[[0, 1]].scalar.real,
+              closeTo(cCorr[[1, 0]].scalar.real, 1e-12),
+            );
+            expect(
+              cCorr[[0, 1]].scalar.imag,
+              closeTo(-cCorr[[1, 0]].scalar.imag, 1e-12),
+            );
 
             // angle(NaN) preserves NaN on real inputs
             final nanReal = NDArray<Float64>.fromList(
@@ -3650,9 +3666,9 @@ void main() {
               DType.float64,
             );
             final ang = angle(nanReal);
-            expect(ang[[0]].isNaN, isTrue);
-            expect(ang[[1]], closeTo(3.141592653589793, 1e-12));
-            expect(ang[[2]], closeTo(0.0, 1e-12));
+            expect(ang[[0]].scalar.isNaN, isTrue);
+            expect(ang[[1]].scalar, closeTo(3.141592653589793, 1e-12));
+            expect(ang[[2]].scalar, closeTo(0.0, 1e-12));
 
             // NDIter.broadcast defensively copies input list
             final a = NDArray<Float64>.ones([2], DType.float64);
@@ -3668,7 +3684,7 @@ void main() {
 
     group('Round 2 Production-Readiness Contracts & Regressions', () {
       test(
-        '1.1 & 1.8: Native strided out: aliasing safety (diff, var_, gradient, reduceat, copyto, binaryUfunc, sin, exp)',
+        '1.1 & 1.8: Native strided out: aliasing safety (diff, variance, gradient, reduceAt, copyto, binaryUfunc, sin, exp)',
         () {
           NDArray.scope(() {
             // diff with overlapping out slice
@@ -3681,15 +3697,15 @@ void main() {
             diff(dSrc, out: dOut);
             expect(dOut.toList(), equals([3.0, 5.0, 7.0, 9.0]));
 
-            // var_ with overlapping out slice
+            // variance with overlapping out slice
             final vSrc = NDArray<Float64>.fromList(
               [1.0, 2.0, 3.0, 5.0],
               [2, 2],
               DType.float64,
             );
-            final vExpected = var_(vSrc, axis: 0);
+            final vExpected = variance(vSrc, axis: 0);
             final vOut = vSrc.slice([const Index(0), Slice.all()]);
-            var_(vSrc, axis: 0, out: vOut);
+            variance(vSrc, axis: 0, out: vOut);
             expect(vOut.toList(), equals(vExpected.toList()));
 
             // gradient with reversed out view
@@ -3703,16 +3719,16 @@ void main() {
             gradient(gSrc, out: gRev);
             expect(gRev.toList(), equals(gExpected.toList()));
 
-            // reduceatUfunc with overlapping out slice
+            // reduceAtUfunc with overlapping out slice
             final rSrc = NDArray<Float64>.fromList(
               [1.0, 2.0, 3.0, 4.0],
               [4],
               DType.float64,
             );
             final rIdx = NDArray<Int64>.fromList([0, 2], [2], DType.int64);
-            final rExpected = reduceatUfunc(rSrc, rIdx, op: BinaryOp.add);
+            final rExpected = reduceAtUfunc(rSrc, rIdx, op: BinaryOp.add);
             final rOut = rSrc.slice([Slice(start: 1, stop: 3)]);
-            reduceatUfunc(rSrc, rIdx, op: BinaryOp.add, out: rOut);
+            reduceAtUfunc(rSrc, rIdx, op: BinaryOp.add, out: rOut);
             expect(rOut.toList(), equals(rExpected.toList()));
 
             // copy with transposed self-view
@@ -3839,8 +3855,8 @@ void main() {
             final (:h, :q) = hessenberg(m1x1);
             expect(h.shape, equals([1, 1]));
             expect(q.shape, equals([1, 1]));
-            expect(h[[0, 0]], closeTo(7.5, 1e-12));
-            expect(q[[0, 0]], closeTo(1.0, 1e-12));
+            expect(h[[0, 0]].scalar, closeTo(7.5, 1e-12));
+            expect(q[[0, 0]].scalar, closeTo(1.0, 1e-12));
           });
         },
       );
@@ -3875,10 +3891,9 @@ void main() {
             );
             final picked =
                 m[<Object>[
-                      <int>[0, 2],
-                      1,
-                    ]]
-                    as NDArray<Float64>;
+                  <int>[0, 2],
+                  1,
+                ]];
             expect(picked.shape, equals([2]));
             expect(picked.toList(), equals([11.0, 31.0]));
 
@@ -3890,8 +3905,8 @@ void main() {
               [2],
               DType.float64,
             );
-            expect(m[[0, 1]], equals(111.0));
-            expect(m[[2, 1]], equals(331.0));
+            expect(m[[0, 1]].scalar, equals(111.0));
+            expect(m[[2, 1]].scalar, equals(331.0));
           });
         },
       );
@@ -3908,16 +3923,16 @@ void main() {
             final u64High = NDArray<Uint64>.fromList([-1], [1], DType.uint64);
             expect(() => arr[u64High], throwsRangeError);
             expect(
-              () => ravel_multi_index([u64High], [5], mode: ChooseMode.raise),
+              () => ravelMultiIndex([u64High], [5], mode: ChooseMode.raise),
               throwsRangeError,
             );
             expect(
-              ravel_multi_index([u64High], [5], mode: ChooseMode.clip).toList(),
+              ravelMultiIndex([u64High], [5], mode: ChooseMode.clip).toList(),
               equals([4]),
             );
             // 2^64 - 1 = 18446744073709551615, which is divisible by 5 (rem 0)
             expect(
-              ravel_multi_index([u64High], [5], mode: ChooseMode.wrap).toList(),
+              ravelMultiIndex([u64High], [5], mode: ChooseMode.wrap).toList(),
               equals([0]),
             );
 
@@ -3948,7 +3963,7 @@ void main() {
             );
             expect(corrcoef(nan1d).scalar.isNaN, isTrue);
 
-            // 3.2: cov rowvar: false with 2-D shape (1, k)
+            // 3.2: cov rowVar: false with 2-D shape (1, k)
             final x2x1 = NDArray<Float64>.fromList(
               [1.0, 2.0, 3.0],
               [3, 1],
@@ -3959,7 +3974,7 @@ void main() {
               [3, 1],
               DType.float64,
             );
-            final covRes = cov(x2x1, y: y3x1, rowvar: false);
+            final covRes = cov(x2x1, y: y3x1, rowVar: false);
             expect(covRes.shape, equals([2, 2]));
 
             // 3.3: ptp modular wrap-around for int8 when axis == null vs axis == 0
@@ -3973,8 +3988,8 @@ void main() {
               DType.complex128,
             );
             final cTan = tan(cLargeIm);
-            expect(cTan[[0]].real, closeTo(0.0, 1e-12));
-            expect(cTan[[0]].imag, closeTo(1.0, 1e-12));
+            expect(cTan[[0]].scalar.real, closeTo(0.0, 1e-12));
+            expect(cTan[[0]].scalar.imag, closeTo(1.0, 1e-12));
 
             final cBig = NDArray<Complex128>.fromList(
               [const Complex(3e200, 4e200)],
@@ -3982,7 +3997,7 @@ void main() {
               DType.complex128,
             );
             final absBig = abs(cBig);
-            expect(absBig[[0]], closeTo(5e200, 1e188));
+            expect(absBig[[0]].scalar, closeTo(5e200, 1e188));
 
             final rBig1 = NDArray<Float64>.fromList(
               [3e200],
@@ -3995,7 +4010,7 @@ void main() {
               DType.float64,
             );
             final hBig = hypot(rBig1, rBig2);
-            expect(hBig[[0]], closeTo(5e200, 1e188));
+            expect(hBig[[0]].scalar, closeTo(5e200, 1e188));
 
             // 3.5: norm NaN propagation for ord: inf, -inf, 1
             final nanVec = NDArray<Float64>.fromList(
@@ -4020,7 +4035,7 @@ void main() {
               ec,
             ]);
             expect(eRes.shape, equals([2, 2, 2, 2]));
-            expect(eRes[[0, 0, 0, 0]], closeTo(3.0, 1e-12));
+            expect(eRes[[0, 0, 0, 0]].scalar, closeTo(3.0, 1e-12));
             expect(
               () => einsum(EinsumSubscripts.parse('ij->ijk'), [ea]),
               throwsArgumentError,
@@ -4030,13 +4045,13 @@ void main() {
               throwsArgumentError,
             );
 
-            // 3.7: multi_dot dtype preservation and batched solve with 1-D RHS
+            // 3.7: multiDot dtype preservation and batched solve with 1-D RHS
             final mi = NDArray<Int32>.fromList(
               [1, 2, 3, 4],
               [2, 2],
               DType.int32,
             );
-            final md = multi_dot([mi, mi]);
+            final md = multiDot([mi, mi]);
             expect(md.dtype, equals(DType.int32));
             expect(md.toList(), equals([7, 10, 15, 22]));
 
@@ -4117,14 +4132,14 @@ void main() {
               DType.int64,
             );
             final g = gcd(aMin, bGcd);
-            expect(g[[0]], equals(int64Min));
-            expect(g[[1]], equals(4));
+            expect(g[[0]].scalar, equals(int64Min));
+            expect(g[[1]].scalar, equals(4));
 
             final l = lcm(
               NDArray<Int64>.fromList([int64Min], [1], DType.int64),
               NDArray<Int64>.fromList([-2], [1], DType.int64),
             );
-            expect(l[[0]], equals(int64Min));
+            expect(l[[0]].scalar, equals(int64Min));
 
             // cumprod int64 signed overflow wraps cleanly in two's complement
             final bigI64 = NDArray<Int64>.fromList(
@@ -4137,7 +4152,7 @@ void main() {
             // uint64 power exact beyond 2^53 (3^35 = 50031545098999707)
             final uBase = NDArray<Uint64>.fromList([3], [1], DType.uint64);
             final uExp = NDArray<Uint64>.fromList([35], [1], DType.uint64);
-            expect(power(uBase, uExp)[[0]], equals(50031545098999707));
+            expect(power(uBase, uExp)[[0]].scalar, equals(50031545098999707));
 
             // atUfunc shift >= 64 or < 0 returns 0 without C++ shift UB
             final shiftTarget = NDArray<Int64>.fromList(
@@ -4158,8 +4173,8 @@ void main() {
             final dmA = NDArray<Int64>.fromList([int64Min], [1], DType.int64);
             final dmB = NDArray<Int64>.fromList([-1], [1], DType.int64);
             final (:quotient, :remainder) = divmod(dmA, dmB);
-            expect(quotient[[0]], equals(int64Min));
-            expect(remainder[[0]], equals(0));
+            expect(quotient[[0]].scalar, equals(int64Min));
+            expect(remainder[[0]].scalar, equals(0));
 
             // searchsorted on uint64 with high-bit uint64 needle (>= 2^63) and float64 NaN needle
             final uSorted = NDArray<Uint64>.fromList(
@@ -4172,7 +4187,7 @@ void main() {
               [1],
               DType.uint64,
             );
-            expect(searchsorted(uSorted, highBitNeedle)[[0]], equals(3));
+            expect(searchsorted(uSorted, highBitNeedle)[[0]].scalar, equals(3));
             final fSorted = NDArray<Float64>.fromList(
               [10.0, 20.0, 30.0],
               [3],
@@ -4183,13 +4198,13 @@ void main() {
               [1],
               DType.float64,
             );
-            expect(searchsorted(fSorted, nanNeedle)[[0]], equals(3));
+            expect(searchsorted(fSorted, nanNeedle)[[0]].scalar, equals(3));
           });
         },
       );
 
       test(
-        '2.1–2.4 & 3.3: Native & Dart out: aliasing and overlap safety (gradient, trapz, diff, bincount, angle, nan_to_num, trace, setByMask, setIndices)',
+        '2.1–2.4 & 3.3: Native & Dart out: aliasing and overlap safety (gradient, trapz, diff, bincount, angle, nanToNum, trace, setByMask, setIndices)',
         () {
           NDArray.scope(() {
             // 1. In-place gradient(a, out: a)
@@ -4251,14 +4266,14 @@ void main() {
             angle(z, out: zRealView);
             expect(allClose(zRealView, angExpected), isTrue);
 
-            // 6. nan_to_num with transposed overlapping out view
+            // 6. nanToNum with transposed overlapping out view
             final nMat = NDArray<Float64>.fromList(
               [double.nan, 2.0, 3.0, double.infinity],
               [2, 2],
               DType.float64,
             );
-            final nExpected = nan_to_num(nMat);
-            nan_to_num(nMat, out: nMat.transpose());
+            final nExpected = nanToNum(nMat);
+            nanToNum(nMat, out: nMat.transpose());
             expect(allClose(nMat.transpose(), nExpected), isTrue);
 
             // 7. trace with out aliasing a[0, 0]
@@ -4333,7 +4348,7 @@ void main() {
             );
             final spOut = unaryUfunc(spInput, op: UnaryOp.spacing);
             expect(spOut.isDisposed, isFalse);
-            expect(spOut[[0]], greaterThan(0.0));
+            expect(spOut[[0]].scalar, greaterThan(0.0));
 
             // uint64 >= 2^63 in isClose, allClose, arrayEqual, linspace, linspaceGrid
             final uHigh1 = NDArray<Uint64>.fromList([-2, 5], [2], DType.uint64);
@@ -4369,7 +4384,7 @@ void main() {
             );
             expect(mvn.shape, equals([4, 2]));
             for (var i = 0; i < 4; i++) {
-              expect(mvn[[i, 0]], closeTo(mvn[[i, 1]], 1e-6));
+              expect(mvn[[i, 0]].scalar, closeTo(mvn[[i, 1]].scalar, 1e-6));
             }
             final nonSymCov = NDArray<Float64>.fromList(
               [1.0, 2.0, 0.0, 1.0],
@@ -4452,7 +4467,7 @@ void main() {
       );
 
       test(
-        '1.1–1.6, 2.1–2.4 & 3.3–3.7: Full Round 3 audit verification (randint full-width, std 3D strided out, count_nonzero strided, pad_nd strided out, atUfunc broadcast, unaryUfunc/binaryUfunc all-DType, masked overlap, linalg output pair aliasing, indexing & scientific edge cases)',
+        '1.1–1.6, 2.1–2.4 & 3.3–3.7: Full Round 3 audit verification (randint full-width, std 3D strided out, countNonzero strided, pad_nd strided out, atUfunc broadcast, unaryUfunc/binaryUfunc all-DType, masked overlap, linalg output pair aliasing, indexing & scientific edge cases)',
         () {
           NDArray.scope(() {
             // 1.1: Full-width uint8 [0, 256), int16 [-32768, 32768), and wide int64 randint (normal & secure)
@@ -4508,17 +4523,17 @@ void main() {
             ]);
             std(a3d, axis: 2, out: stdOutView);
             expect(allClose(stdOutView, stdExpected), isTrue);
-            expect(stdCarrier[[1, 0]], equals(999.0));
-            expect(stdCarrier[[3, 2]], equals(999.0));
+            expect(stdCarrier[[1, 0]].scalar, equals(999.0));
+            expect(stdCarrier[[3, 2]].scalar, equals(999.0));
 
-            // 1.3: count_nonzero on non-contiguous view with axis == null
+            // 1.3: countNonzero on non-contiguous view with axis == null
             final nzBase = NDArray<Float64>.fromList(
               [0.0, 1.0, 2.0, 0.0, 3.0, 4.0],
               [2, 3],
               DType.float64,
             );
             final nzTrans = nzBase.transpose();
-            expect(count_nonzero(nzTrans).scalar, equals(4));
+            expect(countNonzero(nzTrans).scalar, equals(4));
 
             // 1.4: pad 3-D with PadMode.constant and non-contiguous out view
             final padSrc3d = NDArray<Float64>.ones([2, 2, 2], DType.float64);
@@ -4546,7 +4561,7 @@ void main() {
               out: padOutView,
             );
             expect(allClose(padOutView, padExpected3d), isTrue);
-            expect(padCarrier[[1, 0, 0]], equals(-77.0));
+            expect(padCarrier[[1, 0, 0]].scalar, equals(-77.0));
 
             // 1.5: atUfunc when b is broadcast with 0 < rankB < rankA - 1
             final atA = NDArray<Float64>.zeros([4, 3, 2], DType.float64);
@@ -4557,11 +4572,11 @@ void main() {
               DType.float64,
             );
             atUfunc(atA, atIdx, atB, op: BinaryOp.add);
-            expect(atA[[1, 0, 0]], equals(10.0));
-            expect(atA[[1, 2, 1]], equals(20.0));
-            expect(atA[[3, 1, 0]], equals(10.0));
-            expect(atA[[3, 2, 1]], equals(20.0));
-            expect(atA[[0, 0, 0]], equals(0.0));
+            expect(atA[[1, 0, 0]].scalar, equals(10.0));
+            expect(atA[[1, 2, 1]].scalar, equals(20.0));
+            expect(atA[[3, 1, 0]].scalar, equals(10.0));
+            expect(atA[[3, 2, 1]].scalar, equals(20.0));
+            expect(atA[[0, 0, 0]].scalar, equals(0.0));
 
             // 1.6: unaryUfunc & binaryUfunc across Complex128, Boolean, Float32 out:, cbrt(-8), signbit(-0.0), spacing(Float32)
             final cUfuncIn = NDArray<Complex128>.fromList(
@@ -4570,9 +4585,9 @@ void main() {
               DType.complex128,
             );
             final cNeg = unaryUfunc(cUfuncIn, op: UnaryOp.negative);
-            expect(cNeg[[0]], equals(const Complex(-3.0, -4.0)));
+            expect(cNeg[[0]].scalar, equals(const Complex(-3.0, -4.0)));
             final cConj = unaryUfunc(cUfuncIn, op: UnaryOp.conj);
-            expect(cConj[[0]], equals(const Complex(3.0, -4.0)));
+            expect(cConj[[0]].scalar, equals(const Complex(3.0, -4.0)));
             final bUfuncIn = NDArray<Boolean>.fromList(
               [true, false],
               [2],
@@ -4601,7 +4616,7 @@ void main() {
               DType.float64,
             );
             expect(
-              unaryUfunc(negEight, op: UnaryOp.cbrt)[[0]],
+              unaryUfunc(negEight, op: UnaryOp.cbrt)[[0]].scalar,
               closeTo(-2.0, 1e-12),
             );
             final negZero = NDArray<Float64>.fromList(
@@ -4655,7 +4670,7 @@ void main() {
             );
             final outSc = NDArray<Float64>.zeros([], DType.float64);
             expect(
-              () => slogdet(mat2x2, outSign: outSc, outLogdet: outSc),
+              () => slogdet(mat2x2, outSign: outSc, outLogAbsDet: outSc),
               throwsArgumentError,
             );
             final out2x2 = NDArray<Float64>.zeros([2, 2], DType.float64);
@@ -4717,7 +4732,7 @@ void main() {
               DType.float64,
             );
             expect(
-              pdist(cosVecs, metric: DistanceMetric.cosine)[[0]],
+              pdist(cosVecs, metric: DistanceMetric.cosine)[[0]].scalar,
               greaterThanOrEqualTo(0.0),
             );
 
@@ -4734,9 +4749,9 @@ void main() {
 
             final empty0x0 = NDArray<Float64>.zeros([0, 0], DType.float64);
             expect(det(empty0x0).scalar, equals(1.0));
-            final (:sign, :logabsdet) = slogdet(empty0x0);
+            final (:sign, :logAbsDet) = slogdet(empty0x0);
             expect(sign.scalar, equals(1.0));
-            expect(logabsdet.scalar, equals(0.0));
+            expect(logAbsDet.scalar, equals(0.0));
           });
         },
       );
@@ -4780,8 +4795,8 @@ void main() {
             final (:fractional, :integral) = modf(f16);
             expect(fractional.dtype, equals(DType.float64));
             expect(integral.dtype, equals(DType.float64));
-            expect(fractional[[0]], closeTo(0.5, 1e-3));
-            expect(integral[[0]], closeTo(1.0, 1e-3));
+            expect(fractional[[0]].scalar, closeTo(0.5, 1e-3));
+            expect(integral[[0]].scalar, closeTo(1.0, 1e-3));
 
             final (:mantissa, :exponent) = frexp(f16);
             expect(mantissa.dtype, equals(DType.float64));
@@ -4844,9 +4859,9 @@ void main() {
               DType.float64,
             );
             final spOut = unaryUfunc(spIn, op: UnaryOp.spacing);
-            expect(spOut[[0]], equals(double.minPositive));
-            expect(spOut[[1]].isNaN, isTrue);
-            expect(spOut[[2]].isNaN, isTrue);
+            expect(spOut[[0]].scalar, equals(double.minPositive));
+            expect(spOut[[1]].scalar.isNaN, isTrue);
+            expect(spOut[[2]].scalar.isNaN, isTrue);
             expect(
               unaryUfunc(b1, op: UnaryOp.signbit).toList(),
               equals([false, false]),
@@ -4885,18 +4900,18 @@ void main() {
               [3],
               DType.uint16,
             );
-            expect(square(i16)[[0]], equals(16));
-            expect(square(flip(i16))[[2]], equals(16));
-            expect(square(u16)[[0]], equals(16));
-            expect(square(flip(u16))[[2]], equals(16));
-            expect(multiply(i16, i16)[[0]], equals(16));
-            expect(multiply(u16, u16)[[0]], equals(16));
+            expect(square(i16)[[0]].scalar, equals(16));
+            expect(square(flip(i16))[[2]].scalar, equals(16));
+            expect(square(u16)[[0]].scalar, equals(16));
+            expect(square(flip(u16))[[2]].scalar, equals(16));
+            expect(multiply(i16, i16)[[0]].scalar, equals(16));
+            expect(multiply(u16, u16)[[0]].scalar, equals(16));
             expect(prod(i16).scalar, equals(2400));
             expect(prod(flip(i16)).scalar, equals(2400));
             expect(cumprod(i16).toList(), equals([-4, 1200, 2400]));
-            expect(kron(i16, i16)[[0]], equals(16));
-            expect(kron(flip(i16), flip(i16))[[8]], equals(16));
-            expect(outer(i16, i16)[[0, 0]], equals(16));
+            expect(kron(i16, i16)[[0]].scalar, equals(16));
+            expect(kron(flip(i16), flip(i16))[[8]].scalar, equals(16));
+            expect(outer(i16, i16)[[0, 0]].scalar, equals(16));
             expect(cross(i16, flip(i16)).shape, equals([3]));
             final exp16 = NDArray<Int16>.fromList([2, 2, 2], [3], DType.int16);
             final uexp16 = NDArray<Uint16>.fromList(
@@ -4904,14 +4919,14 @@ void main() {
               [3],
               DType.uint16,
             );
-            expect(power(i16, exp16)[[0]], equals(16));
-            expect(power(u16, uexp16)[[0]], equals(16));
+            expect(power(i16, exp16)[[0]].scalar, equals(16));
+            expect(power(u16, uexp16)[[0]].scalar, equals(16));
             expect(
-              reduceatUfunc(
+              reduceAtUfunc(
                 i16,
                 NDArray<Int64>.fromList([0], [1], DType.int64),
                 op: BinaryOp.multiply,
-              )[[0]],
+              )[[0]].scalar,
               equals(2400),
             );
           });

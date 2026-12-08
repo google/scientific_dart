@@ -121,10 +121,10 @@ void main() {
         expect(res.shape, [2, 2]);
         // [atan2(1,1), atan2(2,1)]
         // [atan2(1,2), atan2(2,2)]
-        expect(res[[0, 0]], closeTo(math.atan2(1, 1), 1e-10));
-        expect(res[[0, 1]], closeTo(math.atan2(2, 1), 1e-10));
-        expect(res[[1, 0]], closeTo(math.atan2(1, 2), 1e-10));
-        expect(res[[1, 1]], closeTo(math.atan2(2, 2), 1e-10));
+        expect(res[[0, 0]].scalar, closeTo(math.atan2(1, 1), 1e-10));
+        expect(res[[0, 1]].scalar, closeTo(math.atan2(2, 1), 1e-10));
+        expect(res[[1, 0]].scalar, closeTo(math.atan2(1, 2), 1e-10));
+        expect(res[[1, 1]].scalar, closeTo(math.atan2(2, 2), 1e-10));
       });
     });
 
@@ -1063,14 +1063,14 @@ void main() {
       });
     });
 
-    test('nan_to_num and ndenumerate verification without data property', () {
+    test('nanToNum and ndenumerate verification without data property', () {
       NDArray.scope(() {
         final a = NDArray.fromList(
           [1.0, double.nan, double.infinity, double.negativeInfinity],
           [2, 2],
           DType.float64,
         );
-        final cleaned = nan_to_num(a, nan: 42.0, posinf: 100.0, neginf: -100.0);
+        final cleaned = nanToNum(a, nan: 42.0, posInf: 100.0, negInf: -100.0);
         expect(cleaned.getCell([0, 0]), 1.0);
         expect(cleaned.getCell([0, 1]), 42.0);
         expect(cleaned.getCell([1, 0]), 100.0);
