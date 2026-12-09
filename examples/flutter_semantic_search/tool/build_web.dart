@@ -330,7 +330,7 @@ File _writeWorkerPackageConfig({
     'name': 'flutter_semantic_search',
     'rootUri': appDir.uri.toString(),
     'packageUri': 'lib/',
-    'languageVersion': '3.10',
+    'languageVersion': '3.14',
   });
 
   final outDir = Directory('${appDir.path}/.dart_tool')

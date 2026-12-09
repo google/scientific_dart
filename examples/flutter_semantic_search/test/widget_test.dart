@@ -16,13 +16,13 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_semantic_search/engine/corpus_data.dart';
 import 'package:flutter_semantic_search/engine/engine_types.dart';
 import 'package:flutter_semantic_search/engine/semantic_engine.dart';
 import 'package:flutter_semantic_search/main.dart';
 import 'package:flutter_semantic_search/ui/launch_config.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Deterministic lightweight fake [SemanticEngine] for fast, isolated UI tests.
 final class FakeSemanticEngine implements SemanticEngine {

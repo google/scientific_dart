@@ -51,7 +51,7 @@ final class PcaProjector {
 
   PcaProjector._({
     required NDArray<Float64> meanVector,
-    required NDArray<Float64> basisT,
+    required this._basisT,
     required this.embeddingDim,
     required List<Point2D> docPoints,
     required this.pc1VarianceRatio,
@@ -59,7 +59,6 @@ final class PcaProjector {
     required this.similarityMatrix,
     required this.fitLatencyMs,
   }) : _mean = meanVector,
-       _basisT = basisT,
        docPoints = List<Point2D>.unmodifiable(docPoints);
 
   /// Whether native buffers owned by this projector have been freed.

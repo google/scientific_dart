@@ -36,7 +36,7 @@ In-app `Stopwatch` readings from single queries on a 48-vCPU `Intel(R) Xeon(R) C
 
 ## Prerequisites
 
-- [Flutter SDK](https://docs.flutter.dev/get-started/install) (with Dart SDK `^3.10.0`)
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) (`>=3.47.0`, Dart SDK `^3.14.0`)
 - No C/C++ toolchain is required for standard builds: native assets download prebuilt SLSA-attested `artifacts-v0.4.0` binaries automatically on Linux, macOS, Windows, Android, and iOS. (Only source builds or compiling `native_math.wasm` locally require a native toolchain.)
 
 ## Running the App

@@ -20,11 +20,13 @@ publish_to: none
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.10.0
+  sdk: ^3.14.0
+  flutter: '>=3.47.0'
 
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.13.0
   ndarray:
     path: ../../pkgs/ndarray
   ndarray_transformer:
