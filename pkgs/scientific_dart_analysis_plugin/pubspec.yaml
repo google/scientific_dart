@@ -14,7 +14,7 @@
 
 name: scientific_dart_analysis_plugin
 description: Analyzer plugin providing memory-safety, view-lifecycle, DType, and performance lints for scientific_dart (ndarray, resource_scope, symbolic_dart, etc.) consumers.
-version: 0.1.0-wip
+version: 0.1.0
 resolution: workspace
 repository: https://github.com/google/scientific_dart/tree/main/pkgs/scientific_dart_analysis_plugin
 topics:
@@ -34,6 +34,6 @@ dependencies:
 
 dev_dependencies:
   lints: ^6.1.0
-  ndarray: ^0.4.0-wip
+  ndarray: ^0.4.0
   resource_scope: ^0.1.1
   test: ^1.31.1

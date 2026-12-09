@@ -1,4 +1,4 @@
-## 0.1.0-wip
+## 0.1.0
 
 - Initial release of `scientific_dart_analysis_plugin`, an analyzer plugin built on `package:analysis_server_plugin` for `package:ndarray`, `package:ndarray_ma`, `package:resource_scope`, and `package:symbolic_dart` consumers.
 - Added 18 static analysis rules covering:

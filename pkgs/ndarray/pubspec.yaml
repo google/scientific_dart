@@ -14,7 +14,7 @@
 
 name: ndarray
 description: NumPy-inspired N-dimensional arrays, matrices, and tensors for Dart with SIMD acceleration, OpenBLAS/LAPACK linear algebra, FFT signal processing, and native FFI.
-version: 0.4.0-wip
+version: 0.4.0
 resolution: workspace
 homepage: https://google.github.io/scientific_dart/
 repository: https://github.com/google/scientific_dart/tree/main/pkgs/ndarray
@@ -38,9 +38,9 @@ platforms:
 
 # Add regular dependencies here.
 dependencies:
-  openblas: ^0.1.1-wip
+  openblas: ^0.1.1
   ffi: ^2.2.0
-  pocketfft: ^0.2.1-wip
+  pocketfft: ^0.2.1
   hooks: '>=1.0.3 <3.0.0'
   code_assets: '>=1.0.0 <3.0.0'
   crypto: ^3.0.7

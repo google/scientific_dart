@@ -1,4 +1,4 @@
-## 0.1.0-wip
+## 0.1.0
 
 - Initial release of `ndarray_ma`, providing strongly-typed masked N-dimensional arrays (`MaskedArray<T>`) for `package:ndarray` `0.4.0`.
 - Added factories (`MaskedArray`, `MaskedArray.unmasked`, `MaskedArray.zeros`, `MaskedArray.ones`, `maskedInvalid`, `maskedEqual`, `maskedNotEqual`, `maskedGreater`, `maskedGreaterEqual`, `maskedLess`, `maskedLessEqual`, `maskedInside`, `maskedOutside`, `maskedWhere`).

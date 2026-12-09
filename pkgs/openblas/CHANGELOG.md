@@ -1,4 +1,4 @@
-## 0.1.1-wip
+## 0.1.1
 
 - Built Linux OpenBLAS with `NUM_THREADS=64` so multi-threaded workloads on hosts with more than 4 cores are not capped by the build host's core count.
 - Added `LAPACKE_dgesdd`, `LAPACKE_sgesdd`, `LAPACKE_zgesdd`, and `LAPACKE_cgesdd` native bindings (including Apple Accelerate Fortran wrappers).

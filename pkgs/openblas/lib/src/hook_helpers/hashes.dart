@@ -28,11 +28,11 @@ import 'package:crypto/crypto.dart';
 const repository = 'google/scientific_dart';
 
 /// Release tag for prebuilt `openblas` binaries.
-const version = 'artifacts-v0.2.0';
+const version = 'artifacts-v0.4.0';
 
 /// Combined SHA-256 digest of `hook/` native source files at [version].
 const nativeSourceHash =
-    '6b163b812db590ff4bfd362ae4be624a35bfb60f290a608e246dcfd5d28415b5';
+    '452e74bf59d7e7c5dd5d49d1bdcab68c8f6d4e82923bee425b5dcbdd3c4575d4';
 
 /// ASCII marker prefix embedded in compiled `openblas` extension binaries.
 const sourceHashMarkerPrefix = 'OPENBLAS_SOURCE_HASH=';
@@ -176,23 +176,43 @@ String openblasArtifactName(
 /// SHA-256 digests for prebuilt `openblas` binaries indexed by `(OS, Architecture, IOSSdk?, libraryKind)`.
 final fileHashes = <(OS, Architecture, IOSSdk?, String), String>{
   (OS.linux, Architecture.x64, null, 'openblas'):
-      '89a5bd9a56f29babae59c73f1d37cd961036664ba0b9d7fa55b1dcc29321d535',
+      '33cf09a9b11ea32dfd2cc3e59173a63a7c5cd07693b60a8d650a7c355b308c82',
   (OS.linux, Architecture.x64, null, 'openblas_extensions'):
-      '7d9b42bfe43efcf2f2492d639b0523b7100153c47388c477862513b261deb8ff',
+      '64fb9326de4a1fc987d302c91740c7dac2b73013ef8e0668fc69bb80e9fed258',
   (OS.linux, Architecture.arm64, null, 'openblas'):
-      'df645117ecf5aadc53aa2d99a6fc72b7fff1bb7efbb3af4c91e8d743c1b3fb06',
+      '85de67f0218a1c8dc949cf37eb766f40971783a3c16a8009ec40ffadf9faa17e',
   (OS.linux, Architecture.arm64, null, 'openblas_extensions'):
-      '237a488830b5c83be69a2a722508a3de68c80e744a63ef045dc3c17eddab879b',
+      '1732e8a3623672823fd2d52258170d614361b9a24ede84f468b824df70d425c0',
   (OS.macOS, Architecture.arm64, null, 'openblas'):
-      'f2db3cbc31fa0cdeaf9e4a119123c513973ac11bb950fd0ae7aa6351e7bcfc4b',
+      '1b4c21ae5e8c359b9da43d3461546783bee2d89d5137d5d07c4532512b2c0522',
   (OS.macOS, Architecture.arm64, null, 'openblas_extensions'):
-      '84647a092b5c53edcecdedcb847cd6fa2ffe768b270c8238bf5506e79a2b2f7e',
+      '5651a2e98fcdb366fa76770ead7d41cf5acb0720d3604cfd69e337e75e7d27ad',
   (OS.macOS, Architecture.x64, null, 'openblas'):
-      'a3eb9fd839d8d215c1fa258009a7438dc8f92343b812ce7267e0d6199db6b399',
+      '0dbcb344fa6780119920b3ea8358247c1d131f6ab99f28e68bbec8f8757574ed',
   (OS.macOS, Architecture.x64, null, 'openblas_extensions'):
-      '8403bb8519bdc1a0c67f42b911e2e4f26d4b58a750e41f30fe61e1fbaff5b582',
+      'fe9bc7d69ed6eb29643615698401643f51b63a4bb6928875c36aa020aa79572e',
   (OS.windows, Architecture.x64, null, 'openblas'):
       'c8b6f93012b81eb5775955006a1a363d720ba2013b5262052944763e0a736346',
   (OS.windows, Architecture.x64, null, 'openblas_extensions'):
-      'c6498fd3a89c88ac9e258af363f073e2b6d21da6aacefb59abc3c697760d12b0',
+      '3e6cdd1dd83f4aaa5e3df5a381616fe8b4dc10c4f78ee99b2f49cd5a1985a2b5',
+  (OS.android, Architecture.arm64, null, 'openblas'):
+      'fe2cce010bb547ed7c78adc27d1db724ff7e2b668e9e28b592fe994ecad5f752',
+  (OS.android, Architecture.arm64, null, 'openblas_extensions'):
+      'f879dcea4683d37658ca5b7d58b9b5893c54db92ae99f962b0b321a6a53f147a',
+  (OS.android, Architecture.x64, null, 'openblas'):
+      'b37ac0b7c2d1beca051133e902762e3dc4735fb0a4d761a48622d0f47c69a5aa',
+  (OS.android, Architecture.x64, null, 'openblas_extensions'):
+      '2b1680979cf13f5bcf320863b561f026cdf49db11d2dd3d4328a6ff3e8a2a28e',
+  (OS.iOS, Architecture.arm64, IOSSdk.iPhoneOS, 'openblas'):
+      'e29f335e59a29c502e21fa57993e2f7974a189c42b58a4e93f5ce879391904e7',
+  (OS.iOS, Architecture.arm64, IOSSdk.iPhoneOS, 'openblas_extensions'):
+      'cb6cec27be31cca557d5fbf13773e0bf6466205e502a2ebe2be6b9cc97a4085b',
+  (OS.iOS, Architecture.arm64, IOSSdk.iPhoneSimulator, 'openblas'):
+      'a456ee487741fab1dc8be795123bafa7765037a6d55519db2c67ed35c9d6d720',
+  (OS.iOS, Architecture.arm64, IOSSdk.iPhoneSimulator, 'openblas_extensions'):
+      '368d030dec1adc2ccce202cda039cb6ab32cc243fb0369999e53ec71c339092c',
+  (OS.iOS, Architecture.x64, IOSSdk.iPhoneSimulator, 'openblas'):
+      '2498f404c94c54a3872de040043f24f1649b9667446d192f6902858e236a38d6',
+  (OS.iOS, Architecture.x64, IOSSdk.iPhoneSimulator, 'openblas_extensions'):
+      'd5a8e636bf8cb664596cdb7ab9382bf598193439a5832c18da98373d6d296764',
 };

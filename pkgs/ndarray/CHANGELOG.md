@@ -1,4 +1,4 @@
-## 0.4.0-wip
+## 0.4.0
 
 - **In-Memory `.npy`/`.npz` Serialization & `dart2wasm` Interop**:
   - Added `saveBytes`, `loadBytes`, `savezBytes`, and `loadzBytes` in `package:ndarray` for browser- and memory-friendly NumPy `.npy`/`.npz` serialization over `Uint8List` (with native `miniz` heap/memory ZIP support for uncompressed and compressed `.npz` archives).

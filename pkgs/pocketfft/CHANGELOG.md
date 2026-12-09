@@ -1,4 +1,4 @@
-## 0.2.1-wip
+## 0.2.1
 
 - Add Android (`arm64`, `x64`, NDK API >= 24, 16 KB page alignment, static libc++) and iOS (`iphoneos-arm64`, `iphonesimulator-arm64`, `iphonesimulator-x64`, iOS >= 13.0) native build hook support.
 - Removed unused `archive` runtime dependency.
