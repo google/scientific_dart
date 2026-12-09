@@ -297,3 +297,37 @@ jobs:
 
       - name: Build native_math.wasm & Run Wasm Test Suite
         run: dart run tool/build_wasm.dart --test-all --test-jobs=2
+
+  flutter-showcase-test:
+    name: Flutter Showcase (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Flutter SDK
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          cache: true
+
+      - name: Cache Native Hook Artifacts
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            examples/flutter_semantic_search/.dart_tool/hooks_runner/
+          key: Linux-flutter-showcase-${{ hashFiles('**/pubspec.yaml', '**/build.dart', 'pkgs/*/lib/src/hook_helpers/hashes.dart') }}
+          restore-keys: |
+            Linux-flutter-showcase-
+
+      - name: Install Dependencies
+        working-directory: examples/flutter_semantic_search
+        run: flutter pub get
+
+      - name: Analyze Flutter Showcase
+        working-directory: examples/flutter_semantic_search
+        run: flutter analyze
+
+      - name: Run Flutter Showcase Tests
+        working-directory: examples/flutter_semantic_search
+        run: flutter test --dart-define=TRACK_NDARRAY_ALLOCATIONS=true

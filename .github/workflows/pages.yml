@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-name: Deploy Serverless Wasm Notebook to GitHub Pages
+name: Deploy Wasm Notebook & Semantic Search to GitHub Pages
 
 on:
   push:
@@ -21,8 +21,10 @@ on:
     branches: [ main ]
     paths:
       - '.github/workflows/pages.yml'
+      - 'examples/flutter_semantic_search/**'
       - 'pkgs/notebook/**'
       - 'pkgs/code_editor/**'
+      - 'pkgs/ndarray_transformer/**'
       - 'pkgs/ndarray/web/ndarray_wasm_loader.mjs'
       - 'tool/build_wasm.dart'
       - 'tool/check_native_symbols.dart'
@@ -36,7 +38,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Serverless Wasm Notebook Bundle
+    name: Build Wasm Notebook & Semantic Search Bundles
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -72,6 +74,31 @@ jobs:
 
       - name: Build Serverless Wasm Notebook Static Bundle
         run: dart --disable-dart-dev --packages=.dart_tool/package_config.json pkgs/notebook/bin/build_wasm_notebook.dart -o _site
+
+      - name: Record Workspace Dart SDK Binary
+        id: dart-path
+        run: echo "bin=$(command -v dart)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Flutter SDK
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Flutter Showcase Dependencies
+        working-directory: examples/flutter_semantic_search
+        run: flutter pub get
+
+      - name: Build Semantic Search Wasm Showcase Bundle
+        env:
+          DART_BIN: ${{ steps.dart-path.outputs.bin }}
+        run: |
+          "$DART_BIN" examples/flutter_semantic_search/tool/build_web.dart \
+            --wasm-build-dir="$PWD/.dart_tool/wasm_build" \
+            --flutter="$(command -v flutter)" \
+            --base-href=/scientific_dart/semantic-search/
+          rm -rf _site/semantic-search
+          cp -R examples/flutter_semantic_search/build/web _site/semantic-search
 
       - name: Upload GitHub Pages Artifact
         if: github.event_name != 'pull_request'
