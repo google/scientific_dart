@@ -105,6 +105,49 @@ jobs:
         run: dart run tool/check_branch_coverage.dart
         working-directory: pkgs/ndarray
 
+      - name: Run Tests (ndarray_ma)
+        run: dart test
+        working-directory: pkgs/ndarray_ma
+
+      - name: Run Tests (scientific_dart_analysis_plugin)
+        run: dart test
+        working-directory: pkgs/scientific_dart_analysis_plugin
+
+      - name: Verify Plugin Upper Dependency Bounds (Latest Analyzer)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          REPO_ROOT="$PWD"
+          BOUNDS_DIR="$(mktemp -d)"
+          trap 'rm -rf "$BOUNDS_DIR"' EXIT
+          mkdir -p "$BOUNDS_DIR/pkgs" "$BOUNDS_DIR/.dart_tool/hooks_runner"
+          if [ -d "$REPO_ROOT/.dart_tool/hooks_runner/shared" ]; then
+            cp -r "$REPO_ROOT/.dart_tool/hooks_runner/shared" "$BOUNDS_DIR/.dart_tool/hooks_runner/"
+          fi
+          cp -r "$REPO_ROOT/pkgs/scientific_dart_analysis_plugin" "$BOUNDS_DIR/pkgs/"
+          for pkg in ndarray ndarray_ma openblas pocketfft resource_scope; do
+            ln -s "$REPO_ROOT/pkgs/$pkg" "$BOUNDS_DIR/pkgs/$pkg"
+          done
+          cat > "$BOUNDS_DIR/pubspec.yaml" <<EOF
+          name: plugin_upper_bounds_smoke
+          publish_to: none
+          environment:
+            sdk: ^3.11.0
+          workspace:
+            - pkgs/scientific_dart_analysis_plugin
+          dependency_overrides:
+            ndarray:
+              path: pkgs/ndarray
+            ndarray_ma:
+              path: pkgs/ndarray_ma
+            openblas:
+              path: pkgs/openblas
+            pocketfft:
+              path: pkgs/pocketfft
+            resource_scope:
+              path: pkgs/resource_scope
+          EOF
+          (cd "$BOUNDS_DIR" && dart pub upgrade && dart analyze pkgs/scientific_dart_analysis_plugin && cd pkgs/scientific_dart_analysis_plugin && dart test --name '^(?!.*symbolic_lambdify_in_loop).*$')
+
       - name: Standalone Consumer Smoke Test (Default Hook Mode without user_defines)
         if: matrix.os == 'ubuntu-latest'
         run: |

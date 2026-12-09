@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+/// Dart Analysis Server plugin entrypoint for `scientific_dart_analysis_plugin`.
+library;
+
 import 'package:scientific_dart_analysis_plugin/scientific_dart_analysis_plugin.dart';
 
 /// Entrypoint discovered by the Dart analysis server when

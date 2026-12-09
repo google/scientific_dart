@@ -18,7 +18,7 @@
 /// with missing or invalid data, using the same static dtype projection
 /// (`*Of<R>`), same-dtype (`SelfOf<R>`), capability marker ([BitwiseDType],
 /// [IntegerDType]), and destination-buffer (`Out extends R`) bounds as
-/// `package:ndarray` `0.3.0`.
+/// `package:ndarray`.
 library;
 
 import 'package:ndarray/ndarray.dart';

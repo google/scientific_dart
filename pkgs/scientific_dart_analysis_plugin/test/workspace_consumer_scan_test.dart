@@ -16,35 +16,19 @@ import 'dart:io';
 
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
-import 'package:scientific_dart_analysis_plugin/scientific_dart_analysis_plugin.dart';
 import 'package:test/test.dart';
 
-Directory _findWorkspaceRoot() {
-  var dir = Directory.current;
-  while (true) {
-    if (File('${dir.path}/pubspec.yaml').existsSync() &&
-        Directory('${dir.path}/pkgs/ndarray').existsSync()) {
-      return dir;
-    }
-    final parent = dir.parent;
-    if (parent.path == dir.path) {
-      throw StateError(
-        'Could not locate scientific_dart_workspace root directory.',
-      );
-    }
-    dir = parent;
-  }
-}
+import 'test_utils.dart';
 
 void main() {
   test(
     'Scan workspace consumer packages (guitar_tuner, ndarray_ma, symbolic_dart) with scientific_dart_analysis_plugin',
     () async {
-      final root = _findWorkspaceRoot();
+      final root = findWorkspaceRoot();
       final targetDirs = [
-        Directory('${root.path}/pkgs/guitar_tuner/lib'),
-        Directory('${root.path}/pkgs/ndarray_ma/lib'),
-        Directory('${root.path}/pkgs/symbolic_dart/lib'),
+        Directory.fromUri(root.uri.resolve('pkgs/guitar_tuner/lib')),
+        Directory.fromUri(root.uri.resolve('pkgs/ndarray_ma/lib')),
+        Directory.fromUri(root.uri.resolve('pkgs/symbolic_dart/lib')),
       ].where((d) => d.existsSync()).toList();
 
       final collection = AnalysisContextCollection(

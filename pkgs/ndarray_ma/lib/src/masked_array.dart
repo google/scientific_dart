@@ -727,7 +727,7 @@ final class MaskedArray<T extends DTypeTag> {
   NDArray<T> compressed() => _maCompressed<T>(this);
 
   /// Returns a standard copy of [NDArray] with masked elements replaced by
-  /// [fillValue] (or [this.fillValue]), writing into [out] if provided.
+  /// [fillValue] (or [MaskedArray.fillValue]), writing into [out] if provided.
   NDArray<T> filled({Object? fillValue, NDArray<T>? out}) =>
       _maFilled<T, T>(this, fillValue: fillValue, out: out);
 

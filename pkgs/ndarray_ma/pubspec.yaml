@@ -13,18 +13,22 @@
 # limitations under the License.
 
 name: ndarray_ma
-description: Masked arrays for ndarray.
-version: 0.0.1
-publish_to: none
+description: Masked N-dimensional arrays (MaskedArray) for package:ndarray with automatic mask propagation, reductions, and typed dtypes.
+version: 0.1.0
 resolution: workspace
 repository: https://github.com/google/scientific_dart/tree/main/pkgs/ndarray_ma
+topics:
+  - numerical
+  - math
+  - ndarray
+  - science
+  - masked-array
+
 environment:
   sdk: ^3.10.0
 
 dependencies:
-  ndarray:
-    path: ../ndarray
-  meta: ^1.18.2
+  ndarray: ^0.4.0
 
 dev_dependencies:
   test: ^1.31.1

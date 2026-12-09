@@ -67,7 +67,7 @@ Or add it to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  ndarray: ^0.3.1
+  ndarray: ^0.4.0
 ```
 
 ### Native Assets, Prebuilt Binaries, & `hooks.user_defines`

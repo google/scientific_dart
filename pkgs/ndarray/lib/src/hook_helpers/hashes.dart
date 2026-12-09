@@ -28,11 +28,11 @@ import 'package:crypto/crypto.dart';
 const repository = 'google/scientific_dart';
 
 /// Release tag for prebuilt `ndarray` binaries.
-const version = 'artifacts-v0.3.1';
+const version = 'artifacts-v0.4.0';
 
 /// Combined SHA-256 digest of `hook/` native source files at [version].
 const nativeSourceHash =
-    '92cf4e2260212c28735f369f95c0c24213485bef66bf8b4b9ee2dc32c9406b56';
+    '37859f4232804f7c21a07f4d17e3ef7963358ff0b20acc1f3a9922738dcba99e';
 
 /// ASCII marker prefix embedded in compiled `ndarray` binaries.
 const sourceHashMarkerPrefix = 'NDARRAY_SOURCE_HASH=';
@@ -168,13 +168,23 @@ String ndarrayArtifactName(OS os, Architecture arch, {IOSSdk? iosSdk}) {
 /// SHA-256 digests for prebuilt `ndarray` binaries indexed by `(OS, Architecture, IOSSdk?)`.
 final fileHashes = <(OS, Architecture, IOSSdk?), String>{
   (OS.linux, Architecture.x64, null):
-      'bf013c7556ae44d0dc02954deae3855b14302f041728ab67387ca58fa991e4c5',
+      '597baf39340a5a1ece8c373400f3654ed541ef7f72e0b88842a361fb2c52a85e',
   (OS.linux, Architecture.arm64, null):
-      '4715277420ea3747e15c866dc617bde0ccc2d336c8d233e22be492f06c9d382b',
+      '0c0793229b6c40551383dd9995b5b5767ca9533808e60eb3d95a566b77d8a372',
   (OS.macOS, Architecture.arm64, null):
-      '0b8e817719b166e81ca927fb3d1d6f096965ddf6724eff3e6fbd70478361f98a',
+      '01994ef78401e874ab298417040a7c130ccdaeb8c9ad02be935b5655ad1b844b',
   (OS.macOS, Architecture.x64, null):
-      'ac50a6f2337d98f2c2965f34cfa4f54e4c51ef83ae9024d05f05eabb39373de5',
+      '05d3529ca29012ffd5c81ee60bfb3f57a2613cf01ff654ea929562941a06fd1d',
   (OS.windows, Architecture.x64, null):
-      '7f8907170394155e06597457ce52bcc07b1e3fab9b476fa0e9a91ed7b562d8c7',
+      '8283efbb6ef27596f6401b94a1db6fe1c6d27798f46ba3856da94a2f39547fb6',
+  (OS.android, Architecture.arm64, null):
+      'b062eaa67b9e6ad9fd5dc06af5b5b8a963115ff5a9bf0e360f28973963409aa8',
+  (OS.android, Architecture.x64, null):
+      '98152732a611e7ef8a22a1616d4b23f0be59909a1f4de62a5423a2f684197cdc',
+  (OS.iOS, Architecture.arm64, IOSSdk.iPhoneOS):
+      'd7b12ffc8d86d46e964293c58d1c880532a6fb5f612de4b940ae612a29dd6d65',
+  (OS.iOS, Architecture.arm64, IOSSdk.iPhoneSimulator):
+      '631ec0f7dbaf20187f786ae7eac2a53065c20100c455854afbaeb3849e9bb367',
+  (OS.iOS, Architecture.x64, IOSSdk.iPhoneSimulator):
+      'f8250df94814fd3ea25c604a05a3af836fe3831cb7d5e4e52d78672efb7a7ec6',
 };

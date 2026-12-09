@@ -417,7 +417,7 @@ final class UnwidenedDynamicDTypeRule extends AnalysisRule {
   static const LintCode code = LintCode(
     'ndarray_unwidened_dynamic_dtype',
     "Runtime-typed '{0}' does not satisfy the static dtype bound of '{1}' in "
-        '0.3.0; widen explicitly with .{2}.',
+        'package:ndarray; widen explicitly with .{2}.',
     correctionMessage:
         "Append '.{2}' to opt into runtime dtype validation for this call.",
     severity: DiagnosticSeverity.WARNING,
@@ -429,7 +429,7 @@ final class UnwidenedDynamicDTypeRule extends AnalysisRule {
         description:
             'Widen runtime-typed NDArray/MaskedArray/DType<DTypeTag> operands '
             'with .asAnySpec, .asBitwiseDType, or .asIntegerDType when '
-            'calling SelfOf- or projection-bounded 0.3.0 APIs.',
+            'calling SelfOf- or projection-bounded package:ndarray APIs.',
       );
 
   @override

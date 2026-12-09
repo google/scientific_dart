@@ -28,11 +28,11 @@ import 'package:crypto/crypto.dart';
 const repository = 'google/scientific_dart';
 
 /// Release tag for prebuilt `pocketfft` binaries.
-const version = 'artifacts-v0.2.0';
+const version = 'artifacts-v0.4.0';
 
 /// Combined SHA-256 digest of `hook/` native source files at [version].
 const nativeSourceHash =
-    '75e074691c4d751b31c1bff0004d275b6d3ea835d06f158157b6c4a128761d81';
+    '70f8d88498270b8434bfc66715b45d5154cd80c4979179ddbbce7ccdcd678aab';
 
 /// ASCII marker prefix embedded in compiled `pocketfft` binaries.
 const sourceHashMarkerPrefix = 'POCKETFFT_SOURCE_HASH=';
@@ -168,13 +168,23 @@ String pocketfftArtifactName(OS os, Architecture arch, {IOSSdk? iosSdk}) {
 /// SHA-256 digests for prebuilt `pocketfft` binaries indexed by `(OS, Architecture, IOSSdk?)`.
 final fileHashes = <(OS, Architecture, IOSSdk?), String>{
   (OS.linux, Architecture.x64, null):
-      '25427edf4e095e844e30e8a563ad36c43173b2153196746204523b2ff2bc0315',
+      '392eee5c6f3637c4591f64ea9230cc34d8e7ab6a804735b97a86ed48627e5ad7',
   (OS.linux, Architecture.arm64, null):
-      '85efe3238e7ed956c3da6f54c2282d26f59a19d016801f3db55b00f5268513e7',
+      '7f9d1eb48efdea6603c99b37944aec4754a8ba3414e2896e7975e9d2843f66da',
   (OS.macOS, Architecture.arm64, null):
-      '4f7beda3de31d02abc9dad57aed2d405a9b8b5e42bcd7b22e8f4a7b05e914256',
+      'c49cb6b0e0cc76dcbf754f77b792c5ed5004320c122a1e1c9220a58b27d0c8f0',
   (OS.macOS, Architecture.x64, null):
-      'd9fb2ad122c825997a63cc84138d137c411e0d65c373787ff59754ede577b0e9',
+      'd571d12fdc89224c01503dc6277cac58d2015eef63ed68a2881bf681d0fe099c',
   (OS.windows, Architecture.x64, null):
-      '39a55d5c1c53ca5ae63b6d683bc5cccdc8274fc0121feb506e145c989a190198',
+      '1273df37edea7163d14587d03939d7ce7f2a646e6a31c86530b10ba80ac63ae7',
+  (OS.android, Architecture.arm64, null):
+      '8508bc023b210ea2e0e905e1ed1a297cfce34fdc8f6d446b16537386293668b7',
+  (OS.android, Architecture.x64, null):
+      'ba764392bfbd0bebb4fd70f90486673879da9b71d0fd363bde9c5547e1d707ab',
+  (OS.iOS, Architecture.arm64, IOSSdk.iPhoneOS):
+      '9023a0eca59b7f946c29b9188ea176b48702bef27eed8bc07923498d9643b09c',
+  (OS.iOS, Architecture.arm64, IOSSdk.iPhoneSimulator):
+      '8d0d05de686a411fcfac74be2bddbbd7fbb80655a4ce549579f2a64675ff966e',
+  (OS.iOS, Architecture.x64, IOSSdk.iPhoneSimulator):
+      '7368be37d8fa3afeb7cbe38e18b953cfb13fc35a2765de4e7292637c0c903e52',
 };

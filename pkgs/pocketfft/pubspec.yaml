@@ -14,7 +14,7 @@
 
 name: pocketfft
 description: Native AOT FFI bindings for high-performance mixed-radix Fast Fourier Transforms.
-version: 0.2.1-wip
+version: 0.2.1
 resolution: workspace
 repository: https://github.com/google/scientific_dart/tree/main/pkgs/pocketfft
 
@@ -25,7 +25,6 @@ dependencies:
   ffi: ^2.2.0
   hooks: '>=1.0.3 <3.0.0'
   code_assets: '>=1.0.0 <3.0.0'
-  archive: ^3.6.1
   crypto: ^3.0.7
 
 dev_dependencies:
